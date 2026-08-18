@@ -150,13 +150,13 @@ public class RecipeRepository : IRecipeRepository
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.GratedCheese, 1),
-                new StockDto(StockType.GenericSpices, 1)
+                new StockDto(StockType.Oregano, 1)
             ], 10),
             new PizzaRecipeDto(PizzaRecipeType.MargheritaPizza, [
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.GratedCheese, 2),
-                new StockDto(StockType.GenericSpices, 1)
+                new StockDto(StockType.Basil, 1)
             ], 8),
             new PizzaRecipeDto(PizzaRecipeType.PepperoniPizza, [
                 new StockDto(StockType.Dough, 1),
@@ -173,44 +173,52 @@ public class RecipeRepository : IRecipeRepository
             new PizzaRecipeDto(PizzaRecipeType.QuattroFormaggiPizza, [
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.GratedCheese, 2),
-                new StockDto(StockType.UngratedCheese, 1)
+                new StockDto(StockType.UngratedCheese, 1),
+                new StockDto(StockType.Oregano, 1)
             ], 9),
             new PizzaRecipeDto(PizzaRecipeType.VeggieDelightPizza, [
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.BellPeppers, 2),
-                new StockDto(StockType.GratedCheese, 1)
+                new StockDto(StockType.GratedCheese, 1),
+                new StockDto(StockType.Basil, 1)
             ], 9),
             new PizzaRecipeDto(PizzaRecipeType.SpicyInfernoPizza, [
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.Bacon, 1),
-                new StockDto(StockType.GenericSpices, 2)
+                new StockDto(StockType.ChiliFlakes, 2)
             ], 10),
             new PizzaRecipeDto(PizzaRecipeType.HorseRadishPizza, [
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
-                new StockDto(StockType.GenericSpices, 1)
+                new StockDto(StockType.BlackPepper, 1),
+                new StockDto(StockType.Oregano, 1)
             ], 9),
             new PizzaRecipeDto(PizzaRecipeType.EmptyPizza, [
                 new StockDto(StockType.Dough, 1)
             ], 5),
             new PizzaRecipeDto(PizzaRecipeType.ExtremelyTastyPizza, [
                 new StockDto(StockType.FermentedDough, 1),
-                new StockDto(StockType.Tomatoes, 1),
-                new StockDto(StockType.RottenTomatoes, 1),
+                new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.GratedCheese, 1),
-                new StockDto(StockType.UngenericSpices, 1)
+                new StockDto(StockType.Basil, 1),
+                new StockDto(StockType.GarlicPowder, 1),
+                new StockDto(StockType.Bacon, 1)
             ], 10),
             new PizzaRecipeDto(PizzaRecipeType.OddPizza, [
                 new StockDto(StockType.FermentedDough, 1),
-                new StockDto(StockType.RottenTomatoes, 1),
-                new StockDto(StockType.UngenericSpices, 1)
+                new StockDto(StockType.Tomatoes, 1),
+                new StockDto(StockType.GarlicPowder, 1),
+                new StockDto(StockType.ChiliFlakes, 1)
             ], 10),
             new PizzaRecipeDto(PizzaRecipeType.RarePizza, [
-                new StockDto(StockType.Dough, 1),
-                new StockDto(StockType.UnicornDust, 1),
-                new StockDto(StockType.RayOfSunshine, 1)
+                new StockDto(StockType.FermentedDough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GratedCheese, 2),
+                new StockDto(StockType.Basil, 2),
+                new StockDto(StockType.GarlicPowder, 1),
+                new StockDto(StockType.BlackPepper, 1)
             ], 15),
         ];
     }

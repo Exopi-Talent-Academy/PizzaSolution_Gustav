@@ -49,7 +49,7 @@ public class SimulationServiceTests
         );
 
         _autoRestockService = new AutoRestockService(_stockRepo, _orderingService);
-        _simulationService = new SimulationService(_orderingService, _stockRepo, _autoRestockService);
+        _simulationService = new SimulationService(_orderingService, _stockRepo, _autoRestockService, _orderRepo);
     }
 
     [TestCleanup]

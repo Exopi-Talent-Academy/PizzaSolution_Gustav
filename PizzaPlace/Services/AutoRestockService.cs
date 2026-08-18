@@ -17,12 +17,9 @@ public class AutoRestockService(
         StockType.Dough,
         StockType.FermentedDough,
         StockType.Tomatoes,
-        StockType.RottenTomatoes,
         StockType.GratedCheese,
         StockType.UngratedCheese,
         StockType.Bacon,
-        StockType.DoubleBacon,
-        StockType.TrippleBacon,
         StockType.Anchovies,
         StockType.BellPeppers,
         StockType.CheeseSticks,
@@ -70,7 +67,7 @@ public class AutoRestockService(
 
         foreach (var stockType in allStockTypes)
         {
-            if (stockType is StockType.Sulphur or StockType.UnicornDust or StockType.RayOfSunshine)
+            if (stockType is StockType.Sulphur or StockType.UnicornDust or StockType.RayOfSunshine or StockType.RottenTomatoes or StockType.UngenericSpices or StockType.Chocolate or StockType.DoubleBacon or StockType.TrippleBacon or StockType.GenericSpices)
                 continue;
 
             var currentStock = await stockRepository.GetStock(stockType);

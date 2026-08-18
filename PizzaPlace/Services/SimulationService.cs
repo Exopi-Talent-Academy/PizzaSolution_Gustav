@@ -9,15 +9,18 @@ public class SimulationService : ISimulationService
     private readonly IOrderingService _orderingService;
     private readonly IStockRepository _stockRepository;
     private readonly IAutoRestockService _autoRestockService;
+    private readonly IOrderRepository? _orderRepository;
 
     public SimulationService(
         IOrderingService orderingService,
         IStockRepository stockRepository,
-        IAutoRestockService autoRestockService)
+        IAutoRestockService autoRestockService,
+        IOrderRepository? orderRepository = null)
     {
         _orderingService = orderingService;
         _stockRepository = stockRepository;
         _autoRestockService = autoRestockService;
+        _orderRepository = orderRepository;
     }
 
     public async Task<SimulationResultDto> SimulateDaysAsync(int days)
@@ -91,6 +94,7 @@ public class SimulationService : ISimulationService
                 try
                 {
                     var receipt = await _orderingService.PlaceOrderAsync(pizzaOrder);
+                    await MarkOrderAsDone(receipt.OrderId);
                     dayOrdersCount++;
                     dayPizzasCount += items.Sum(i => i.Amount);
                     dayRevenue += receipt.TotalCost;
@@ -107,6 +111,7 @@ public class SimulationService : ISimulationService
                     try
                     {
                         var receipt = await _orderingService.PlaceOrderAsync(pizzaOrder);
+                        await MarkOrderAsDone(receipt.OrderId);
                         dayPizzasCount += items.Sum(i => i.Amount);
                         dayRevenue += receipt.TotalCost;
                         totalOrders++;
@@ -141,6 +146,22 @@ public class SimulationService : ISimulationService
             RestocksPerformed: totalRestocks,
             DayLogs: dayLogs
         );
+    }
+
+    private async Task MarkOrderAsDone(Guid orderId)
+    {
+        if (_orderRepository is not null)
+        {
+            var existing = await _orderRepository.GetOrderAsync(orderId);
+            if (existing is not null)
+            {
+                await _orderRepository.UpdateOrderAsync(existing with
+                {
+                    Status = "Ready",
+                    CompletedAt = DateTimeOffset.UtcNow
+                });
+            }
+        }
     }
 
     private static string GetDayName(int dayIndex)

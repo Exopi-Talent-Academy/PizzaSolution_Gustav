@@ -251,15 +251,21 @@ public class StockRepository : IStockRepository
         {
             // Fresh & Core Ingredients
             new(StockType.Dough, 60),
+            new(StockType.FermentedDough, 25),
             new(StockType.Tomatoes, 80),
             new(StockType.GratedCheese, 60),
-            new(StockType.GenericSpices, 50),
-            new(StockType.Bacon, 40),
-            new(StockType.DoubleBacon, 30),
+            new(StockType.UngratedCheese, 20),
+            new(StockType.Bacon, 60), // Unified single bacon item
             new(StockType.BellPeppers, 25),
-            new(StockType.Anchovies, 15),
-            new(StockType.FermentedDough, 20),
-            new(StockType.UngratedCheese, 15),
+            new(StockType.Anchovies, 20),
+
+            // Separated Individual Spices
+            new(StockType.Oregano, 40),
+            new(StockType.Basil, 40),
+            new(StockType.ChiliFlakes, 40),
+            new(StockType.GarlicPowder, 40),
+            new(StockType.BlackPepper, 40),
+            new(StockType.GenericSpices, 30),
             
             // Beverages
             new(StockType.Cola, 30),
@@ -273,14 +279,6 @@ public class StockRepository : IStockRepository
             new(StockType.CurlyFries, 20),
             new(StockType.GarlicBread, 20),
             new(StockType.CheeseSticks, 0), // Intentionally 0 to demonstrate live Sold Out status
-
-            // Specialty / Exotic items
-            new(StockType.RottenTomatoes, 0), // Out of stock
-            new(StockType.UngenericSpices, 0), // Out of stock
-            new(StockType.UnicornDust, 0),
-            new(StockType.RayOfSunshine, 0),
-            new(StockType.Chocolate, 10),
-            new(StockType.Sulphur, 0)
         };
 
         foreach (var item in defaultStocks)

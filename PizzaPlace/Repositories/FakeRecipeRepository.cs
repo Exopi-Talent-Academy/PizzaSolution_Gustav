@@ -56,14 +56,15 @@ public class FakeRecipeRepository : FakeDatabase<PizzaRecipeDto>, IRecipeReposit
                 new StockDto(StockType.Dough, 1),
                 new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.GratedCheese, 1),
-                new StockDto(StockType.GenericSpices, 1)
+                new StockDto(StockType.Oregano, 1)
             ], 10),
             new PizzaRecipeDto(PizzaRecipeType.ExtremelyTastyPizza, [
                 new StockDto(StockType.FermentedDough, 1),
-                new StockDto(StockType.Tomatoes, 1),
-                new StockDto(StockType.RottenTomatoes, 1),
+                new StockDto(StockType.Tomatoes, 2),
                 new StockDto(StockType.GratedCheese, 1),
-                new StockDto(StockType.UngenericSpices, 1)
+                new StockDto(StockType.Basil, 1),
+                new StockDto(StockType.GarlicPowder, 1),
+                new StockDto(StockType.Bacon, 1)
             ], 10),
         ];
     }

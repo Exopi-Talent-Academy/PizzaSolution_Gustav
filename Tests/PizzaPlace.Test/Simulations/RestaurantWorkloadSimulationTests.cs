@@ -29,31 +29,6 @@ public class RestaurantWorkloadSimulationTests
 
         await _recipeRepo.AddStandardRecipes();
 
-        // Add additional recipes so all pizza types have defined recipes
-        var extraRecipes = new (PizzaRecipeType Type, int Time, StockType[] Ingredients)[]
-        {
-            (PizzaRecipeType.MargheritaPizza, 10, [StockType.Dough, StockType.Tomatoes, StockType.GratedCheese]),
-            (PizzaRecipeType.PepperoniPizza, 12, [StockType.Dough, StockType.Tomatoes, StockType.GratedCheese, StockType.Bacon]),
-            (PizzaRecipeType.HawaiianPizza, 12, [StockType.Dough, StockType.Tomatoes, StockType.GratedCheese, StockType.Bacon]),
-            (PizzaRecipeType.QuattroFormaggiPizza, 14, [StockType.Dough, StockType.GratedCheese, StockType.UngratedCheese]),
-            (PizzaRecipeType.VeggieDelightPizza, 10, [StockType.Dough, StockType.Tomatoes, StockType.BellPeppers]),
-            (PizzaRecipeType.SpicyInfernoPizza, 11, [StockType.Dough, StockType.Tomatoes, StockType.GenericSpices, StockType.Bacon]),
-            (PizzaRecipeType.OddPizza, 15, [StockType.FermentedDough, StockType.RottenTomatoes, StockType.UngenericSpices]),
-            (PizzaRecipeType.RarePizza, 18, [StockType.Dough, StockType.UnicornDust, StockType.RayOfSunshine]),
-            (PizzaRecipeType.HorseRadishPizza, 10, [StockType.Dough, StockType.Tomatoes]),
-            (PizzaRecipeType.EmptyPizza, 5, [StockType.Dough]),
-        };
-
-        foreach (var r in extraRecipes)
-        {
-            try
-            {
-                var stockList = r.Ingredients.Select(i => new StockDto(i, 1)).ToComparableList();
-                await _recipeRepo.AddRecipe(new PizzaRecipeDto(r.Type, stockList, r.Time));
-            }
-            catch { /* Ignore if already exists */ }
-        }
-
         var timeProvider = TimeProvider.System;
         var normalOven = new NormalPizzaOven(timeProvider);
         var assemblyOven = new AssemblyLinePizzaOven(timeProvider);
@@ -85,13 +60,16 @@ public class RestaurantWorkloadSimulationTests
         // --- STEP 1: INITIAL MORNING RESTOCK ---
         Console.WriteLine("\n[DAY 1 - Morning Preparation]: Stocking initial warehouse inventory...");
         await _stockRepo.AddToStock(new StockDto(StockType.Dough, 80));
-        await _stockRepo.AddToStock(new StockDto(StockType.Tomatoes, 80));
+        await _stockRepo.AddToStock(new StockDto(StockType.Tomatoes, 100));
         await _stockRepo.AddToStock(new StockDto(StockType.GratedCheese, 80));
         await _stockRepo.AddToStock(new StockDto(StockType.GenericSpices, 50));
-        await _stockRepo.AddToStock(new StockDto(StockType.Bacon, 40));
+        await _stockRepo.AddToStock(new StockDto(StockType.Oregano, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.Basil, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.GarlicPowder, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.ChiliFlakes, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.BlackPepper, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.Bacon, 60));
         await _stockRepo.AddToStock(new StockDto(StockType.FermentedDough, 30));
-        await _stockRepo.AddToStock(new StockDto(StockType.RottenTomatoes, 30));
-        await _stockRepo.AddToStock(new StockDto(StockType.UngenericSpices, 30));
         await _stockRepo.AddToStock(new StockDto(StockType.Cola, 50));
         await _stockRepo.AddToStock(new StockDto(StockType.ClassicFries, 50));
 

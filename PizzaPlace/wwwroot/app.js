@@ -327,27 +327,30 @@ function renderSides() {
 // 5. PIZZA INGREDIENT CUSTOMIZER MODAL
 // -------------------------------------------------------------
 const standardIngredientsMap = {
-  MargheritaPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Generic Spices'],
-  PepperoniPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Pepperoni Bacon'],
-  StandardPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Generic Spices'],
-  ExtremelyTastyPizza: ['Fermented Dough', 'Fresh Tomatoes', 'Grated Cheese', 'Rotten Tomatoes', 'Ungeneric Spices'],
-  HawaiianPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Bacon Topping'],
-  QuattroFormaggiPizza: ['Grated Mozzarella', 'Ungrated Artisan Cheese', 'Gouda Blend'],
-  VeggieDelightPizza: ['Fresh Tomatoes', 'Crisp Bell Peppers', 'Grated Mozzarella'],
-  SpicyInfernoPizza: ['Fresh Tomatoes', 'Spicy Chili Flakes', 'Bacon Topping', 'Hot Generic Spices'],
-  OddPizza: ['Fermented Dough', 'Rotten Tomatoes', 'Ungeneric Spices'],
-  RarePizza: ['Unicorn Dust', 'Ray Of Sunshine'],
-  HorseRadishPizza: ['Fresh Tomatoes', 'Zesty Horse Radish'],
+  MargheritaPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Fresh Basil'],
+  PepperoniPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Crispy Bacon'],
+  StandardPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Mediterranean Oregano'],
+  ExtremelyTastyPizza: ['Fermented Dough', 'Fresh Tomatoes', 'Grated Cheese', 'Fresh Basil', 'Garlic Powder', 'Crispy Bacon'],
+  HawaiianPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Crispy Bacon'],
+  QuattroFormaggiPizza: ['Grated Mozzarella', 'Ungrated Artisan Cheese', 'Mediterranean Oregano'],
+  VeggieDelightPizza: ['Fresh Tomatoes', 'Crisp Bell Peppers', 'Grated Mozzarella', 'Fresh Basil'],
+  SpicyInfernoPizza: ['Fresh Tomatoes', 'Crispy Bacon', 'Spicy Chili Flakes'],
+  OddPizza: ['Fermented Dough', 'Fresh Tomatoes', 'Garlic Powder', 'Spicy Chili Flakes'],
+  RarePizza: ['Fermented Dough', 'Fresh Tomatoes', 'Grated Mozzarella', 'Fresh Basil', 'Garlic Powder', 'Black Pepper'],
+  HorseRadishPizza: ['Fresh Tomatoes', 'Cracked Black Pepper', 'Mediterranean Oregano'],
   EmptyPizza: ['Standard Dough'],
 };
 
 const extraToppingsOptions = [
   { id: 'extra-cheese', name: 'Extra Mozzarella Cheese', price: 1.50 },
-  { id: 'double-bacon', name: 'Crispy Double Bacon', price: 2.00 },
-  { id: 'bell-peppers', name: 'Roasted Bell Peppers', price: 1.00 },
+  { id: 'extra-bacon', name: 'Extra Crispy Bacon', price: 2.00 },
+  { id: 'extra-bell-peppers', name: 'Roasted Bell Peppers', price: 1.00 },
   { id: 'extra-tomatoes', name: 'Sun-Ripened Tomatoes', price: 1.00 },
-  { id: 'chili-spices', name: 'Fiery Chili Pepper Spices', price: 0.75 },
-  { id: 'anchovies', name: 'Savory Salted Anchovies', price: 2.00 },
+  { id: 'extra-oregano', name: 'Mediterranean Oregano', price: 0.50 },
+  { id: 'extra-basil', name: 'Fresh Sweet Basil', price: 0.50 },
+  { id: 'extra-chili', name: 'Spicy Chili Flakes', price: 0.50 },
+  { id: 'extra-garlic', name: 'Toasted Garlic Powder', price: 0.50 },
+  { id: 'extra-anchovies', name: 'Savory Salted Anchovies', price: 2.00 },
 ];
 
 function openCustomizer(pizzaType, description, basePrice) {
@@ -889,7 +892,7 @@ function renderStockTable(stockLevels) {
   const container = document.getElementById('stock-inventory-table-container');
   if (!stockLevels) return;
 
-  const excluded = ['Sulphur', 'UnicornDust', 'RayOfSunshine'];
+  const excluded = ['Sulphur', 'UnicornDust', 'RayOfSunshine', 'RottenTomatoes', 'Chocolate', 'DoubleBacon', 'TrippleBacon', 'UngenericSpices', 'GenericSpices'];
   const entries = Object.entries(stockLevels).filter(([name]) => !excluded.includes(name));
   container.innerHTML = `
     <table class="stock-table">

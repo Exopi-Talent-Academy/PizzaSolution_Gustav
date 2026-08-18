@@ -55,7 +55,12 @@ services.AddTransient<IOrderingService>(sp => new OrderingService(
 services.AddTransient<IMenuService, MenuService>();
 services.AddTransient<IAutoRestockService, AutoRestockService>();
 services.AddTransient<IAnalyticsService, AnalyticsService>();
-services.AddTransient<ISimulationService, SimulationService>();
+services.AddTransient<ISimulationService>(sp => new SimulationService(
+    sp.GetRequiredService<IOrderingService>(),
+    sp.GetRequiredService<IStockRepository>(),
+    sp.GetRequiredService<IAutoRestockService>(),
+    sp.GetRequiredService<IOrderRepository>()
+));
 
 var app = builder.Build();
 
