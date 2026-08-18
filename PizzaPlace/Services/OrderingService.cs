@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.DependencyInjection;
 using PizzaPlace.Factories;
 using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
@@ -19,6 +20,7 @@ public class OrderingService : IOrderingService
 
     private static readonly ConcurrentDictionary<Guid, OrderTrackingDto> _orderTracker = new();
 
+    [ActivatorUtilitiesConstructor]
     public OrderingService(
         IStockService stockService,
         IRecipeService recipeService,

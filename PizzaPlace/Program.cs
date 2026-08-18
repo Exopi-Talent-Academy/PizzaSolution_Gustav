@@ -44,7 +44,14 @@ services.AddTransient<ISmartOvenDispatcher, SmartOvenDispatcher>();
 
 services.AddTransient<IStockService, StockService>();
 services.AddTransient<IRecipeService, RecipeService>();
-services.AddTransient<IOrderingService, OrderingService>();
+services.AddTransient<IOrderingService>(sp => new OrderingService(
+    sp.GetRequiredService<IStockService>(),
+    sp.GetRequiredService<IRecipeService>(),
+    sp.GetRequiredService<IMenuService>(),
+    sp.GetRequiredService<ISmartOvenDispatcher>(),
+    sp.GetRequiredService<IOrderRepository>(),
+    sp.GetRequiredService<TimeProvider>()
+));
 services.AddTransient<IMenuService, MenuService>();
 services.AddTransient<IAutoRestockService, AutoRestockService>();
 services.AddTransient<IAnalyticsService, AnalyticsService>();
