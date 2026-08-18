@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace PizzaPlace.Controllers;
 
@@ -10,6 +10,6 @@ public class WelcomeController : ControllerBase
     {
         Console.WriteLine("Greeted guest.");
 
-        return Ok("Welcome to this automated pizza place.");
+        return Ok("Welcome to our delicious automated pizza place!");
     }
 }
