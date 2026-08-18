@@ -1,4 +1,4 @@
-﻿namespace PizzaPlace.Models.Types;
+namespace PizzaPlace.Models.Types;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PizzaRecipeType
@@ -9,4 +9,10 @@ public enum PizzaRecipeType
     RarePizza,
     HorseRadishPizza,
     EmptyPizza,
+    MargheritaPizza,
+    PepperoniPizza,
+    HawaiianPizza,
+    QuattroFormaggiPizza,
+    VeggieDelightPizza,
+    SpicyInfernoPizza,
 }
