@@ -30,8 +30,8 @@ builder.Services.AddOpenApiDocument(d =>
 var services = builder.Services;
 services.AddSingleton(TimeProvider.System);
 
-services.AddTransient<IStockRepository, StockRepository>();
-services.AddTransient<IRecipeRepository, RecipeRepository>();
+services.AddTransient<IStockRepository>(sp => new StockRepository(sp.GetRequiredService<IConfiguration>()));
+services.AddTransient<IRecipeRepository>(sp => new RecipeRepository(sp.GetRequiredService<IConfiguration>()));
 
 // Register ovens:
 services.AddTransient<NormalPizzaOven>();
