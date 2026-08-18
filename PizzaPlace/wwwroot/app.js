@@ -156,20 +156,118 @@ async function fetchMenu() {
   }
 }
 
-// Render Featured Combos
+function getPizzasCategory(pizzaType) {
+  const isVeg = ['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'StandardPizza', 'EmptyPizza'].includes(pizzaType);
+  const isMeat = ['PepperoniPizza', 'HawaiianPizza', 'SpicyInfernoPizza', 'ExtremelyTastyPizza'].includes(pizzaType);
+  const isSpicy = ['SpicyInfernoPizza', 'HorseRadishPizza'].includes(pizzaType);
+  return { isVeg, isMeat, isSpicy };
+}
+
+// Generate intelligent trait-matched combos dynamically
+function getAvailableCombos() {
+  if (!state.menu?.combos) return [];
+  const baseCombos = [...state.menu.combos];
+  
+  // Custom trait combos tailored for filter tags
+  const traitCombos = [
+    {
+      id: 'combo-veg-garden',
+      title: '🌱 The Vegetarian Garden Feast',
+      description: 'Fresh Veggie Delight Pizza + Golden Crispy Classic Fries + Fresh Lemonade',
+      pizzaType: 'VeggieDelightPizza',
+      drinkType: 'Lemonade',
+      sideType: 'ClassicFries',
+      trait: 'vegetarian'
+    },
+    {
+      id: 'combo-cheese-deluxe',
+      title: '🧀 4-Cheese Deluxe Trio',
+      description: 'Four Cheese Quattro Formaggi Pizza + Toasted Herb Garlic Bread + Sparkling Water',
+      pizzaType: 'QuattroFormaggiPizza',
+      drinkType: 'SparklingWater',
+      sideType: 'GarlicBread',
+      trait: 'vegetarian'
+    },
+    {
+      id: 'combo-carnivore-feast',
+      title: '🥩 The Carnivore Feast Combo',
+      description: 'Traditional Pepperoni Pizza + Classic Crispy Fries + Ice Cold Coca-Cola',
+      pizzaType: 'PepperoniPizza',
+      drinkType: 'Cola',
+      sideType: 'ClassicFries',
+      trait: 'meat'
+    },
+    {
+      id: 'combo-hawaiian-bacon',
+      title: '🥓 Smoky Hawaiian Trio',
+      description: 'Sweet & Savory Hawaiian Pizza + Seasoned Spiral Curly Fries + Coke Zero',
+      pizzaType: 'HawaiianPizza',
+      drinkType: 'ZeroCola',
+      sideType: 'CurlyFries',
+      trait: 'meat'
+    },
+    {
+      id: 'combo-spicy-challenge',
+      title: '🌶️ Fiery Inferno Challenge Combo',
+      description: 'Fiery Spicy Inferno Pizza + Seasoned Spiral Curly Fries + Coca-Cola Zero',
+      pizzaType: 'SpicyInfernoPizza',
+      drinkType: 'ZeroCola',
+      sideType: 'CurlyFries',
+      trait: 'spicy'
+    }
+  ];
+
+  // Resolve dynamic prices & live stock for trait combos
+  const hydratedTraitCombos = traitCombos.map(tc => {
+    const p = state.menu.pizzas?.find(x => x.pizzaType === tc.pizzaType);
+    const d = state.menu.drinks?.find(x => x.drinkType === tc.drinkType);
+    const s = state.menu.sides?.find(x => x.sideType === tc.sideType);
+
+    const orig = (p ? p.price : 10) + (d ? d.price : 3.5) + (s ? s.price : 4.5);
+    const discounted = Math.round(orig * 0.85 * 100) / 100;
+    const isSoldOut = (p?.soldOut) || (d?.soldOut) || (s?.soldOut);
+
+    return {
+      ...tc,
+      originalPrice: orig,
+      comboPrice: discounted,
+      discountPercent: 15,
+      soldOut: isSoldOut
+    };
+  });
+
+  return [...baseCombos, ...hydratedTraitCombos];
+}
+
+// Render Featured & Trait Combos
 function renderCombos() {
   const container = document.getElementById('combos-grid');
-  if (!container || !state.menu?.combos) return;
+  if (!container || !state.menu) return;
 
-  let list = state.menu.combos;
+  const allCombos = getAvailableCombos();
+  state.activeCombos = allCombos;
+
+  let list = allCombos;
 
   if (state.searchQuery) {
     list = list.filter(c => c.title.toLowerCase().includes(state.searchQuery) || c.description.toLowerCase().includes(state.searchQuery));
   }
 
-  if (state.activeFilter !== 'all' && state.activeFilter !== 'combos') {
-    list = [];
+  if (state.activeFilter === 'vegetarian') {
+    list = list.filter(c => c.trait === 'vegetarian' || c.id === 'combo-3');
+  } else if (state.activeFilter === 'meat') {
+    list = list.filter(c => c.trait === 'meat' || c.id === 'combo-4');
+  } else if (state.activeFilter === 'spicy') {
+    list = list.filter(c => c.trait === 'spicy');
   }
+
+  // Deduplicate by ID
+  const seen = new Set();
+  list = list.filter(c => {
+    if (seen.has(c.id)) return false;
+    seen.add(c.id);
+    return true;
+  });
 
   if (list.length === 0) {
     container.innerHTML = '<p class="text-muted" style="grid-column: 1/-1; padding: 20px 0;">No combos match your filter.</p>';
@@ -199,7 +297,7 @@ function renderCombos() {
   `).join('');
 }
 
-// Render Artisanal Pizzas (With Quick Add & Customize Button)
+// Render Artisanal Pizzas (Prioritizing Filtered Trait to the Top)
 function renderPizzas() {
   const container = document.getElementById('pizzas-grid');
   const title = document.getElementById('pizza-menu-title');
@@ -208,22 +306,11 @@ function renderPizzas() {
   }
   if (!container || !state.menu?.pizzas) return;
 
-  let list = state.menu.pizzas;
+  let list = [...state.menu.pizzas];
 
   // Search filter
   if (state.searchQuery) {
     list = list.filter(p => p.description.toLowerCase().includes(state.searchQuery) || p.pizzaType.toLowerCase().includes(state.searchQuery));
-  }
-
-  // Dietary tags filter
-  if (state.activeFilter === 'vegetarian') {
-    list = list.filter(p => ['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'StandardPizza', 'EmptyPizza'].includes(p.pizzaType));
-  } else if (state.activeFilter === 'meat') {
-    list = list.filter(p => ['PepperoniPizza', 'HawaiianPizza', 'SpicyInfernoPizza', 'ExtremelyTastyPizza'].includes(p.pizzaType));
-  } else if (state.activeFilter === 'spicy') {
-    list = list.filter(p => ['SpicyInfernoPizza', 'HorseRadishPizza'].includes(p.pizzaType));
-  } else if (state.activeFilter === 'combos') {
-    list = [];
   }
 
   if (list.length === 0) {
@@ -231,8 +318,34 @@ function renderPizzas() {
     return;
   }
 
-  container.innerHTML = list.map(pizza => `
-    <div class="menu-card">
+  let matchingPizzas = [];
+  let otherPizzas = [];
+  let badgeLabel = '';
+  let badgeClass = '';
+
+  if (state.activeFilter === 'vegetarian') {
+    matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isVeg);
+    otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isVeg);
+    badgeLabel = '🌱 Vegetarian Choice';
+    badgeClass = 'vegetarian';
+  } else if (state.activeFilter === 'meat') {
+    matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isMeat);
+    otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isMeat);
+    badgeLabel = '🥩 Meat Lover\'s Choice';
+    badgeClass = 'meat';
+  } else if (state.activeFilter === 'spicy') {
+    matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isSpicy);
+    otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isSpicy);
+    badgeLabel = '🌶️ Spicy Specialty';
+    badgeClass = 'spicy';
+  } else {
+    matchingPizzas = list;
+    otherPizzas = [];
+  }
+
+  const renderPizzaCard = (pizza, isPriority) => `
+    <div class="menu-card ${isPriority ? 'priority-card' : ''}">
+      ${isPriority ? `<div class="trait-choice-badge ${badgeClass}">${badgeLabel}</div>` : ''}
       ${pizza.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
       <h4 class="card-title">${pizza.description}</h4>
       <p class="card-desc">Type: ${pizza.pizzaType}</p>
@@ -258,7 +371,20 @@ function renderPizzas() {
         </div>
       </div>
     </div>
-  `).join('');
+  `;
+
+  let html = matchingPizzas.map(p => renderPizzaCard(p, state.activeFilter !== 'all' && state.activeFilter !== 'combos')).join('');
+
+  if (otherPizzas.length > 0) {
+    html += `
+      <div class="menu-divider-header">
+        <span>More Pizzeria Favorites</span>
+      </div>
+    `;
+    html += otherPizzas.map(p => renderPizzaCard(p, false)).join('');
+  }
+
+  container.innerHTML = html;
 }
 
 // Render Drinks
@@ -476,7 +602,8 @@ document.getElementById('btn-close-customizer').addEventListener('click', () => 
 // 6. CART OPERATIONS & COMBO DISCOUNT
 // -------------------------------------------------------------
 function addComboToCart(comboId) {
-  const combo = state.menu.combos.find(c => c.id === comboId);
+  const allCombos = state.activeCombos || getAvailableCombos();
+  const combo = allCombos.find(c => c.id === comboId) || state.menu.combos.find(c => c.id === comboId);
   if (!combo) return;
 
   const existing = state.cart.find(item => item.id === `combo-${comboId}`);
