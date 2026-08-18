@@ -1,4 +1,4 @@
-﻿using PizzaPlace.Models;
+using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 using PizzaPlace.Repositories;
 
@@ -79,5 +79,50 @@ public class RecipeRepositoryTests
 
         // Assert
         Assert.AreEqual("Recipe does not exists of type ExtremelyTastyPizza.", ex.Message);
+    }
+
+    [TestMethod]
+    public async Task UpdateRecipe()
+    {
+        // Arrange
+        await AddRecipe();
+        var updatedRecipe = new PizzaRecipeDto(PizzaRecipeType.StandardPizza, [new StockDto(StockType.Dough, 5)], 15);
+        var repository = GetRecipeRepository();
+
+        // Act
+        await repository.UpdateRecipe(updatedRecipe);
+        var actual = await repository.GetRecipe(PizzaRecipeType.StandardPizza);
+
+        // Assert
+        Assert.AreEqual(5, actual.Ingredients[0].Amount);
+        Assert.AreEqual(15, actual.CookingTimeMinutes);
+    }
+
+    [TestMethod]
+    public async Task UpdateRecipe_DoesNotExist()
+    {
+        // Arrange
+        var missingRecipe = new PizzaRecipeDto(PizzaRecipeType.HorseRadishPizza, [new StockDto(StockType.Dough, 1)], 10);
+        var repository = GetRecipeRepository();
+
+        // Act
+        var ex = await Assert.ThrowsExceptionAsync<PizzaException>(() => repository.UpdateRecipe(missingRecipe));
+
+        // Assert
+        Assert.AreEqual("Recipe does not exists of type HorseRadishPizza.", ex.Message);
+    }
+
+    [TestMethod]
+    public async Task AddStandardRecipes()
+    {
+        // Arrange
+        var repository = GetRecipeRepository();
+
+        // Act
+        await repository.AddStandardRecipes();
+
+        // Assert - verify standard recipes can now be queried without throwing
+        var standard = await repository.GetRecipe(PizzaRecipeType.StandardPizza);
+        Assert.IsNotNull(standard);
     }
 }

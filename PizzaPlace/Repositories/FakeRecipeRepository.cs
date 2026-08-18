@@ -1,4 +1,4 @@
-﻿using PizzaPlace.Models;
+using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 
 namespace PizzaPlace.Repositories;
@@ -27,13 +27,28 @@ public class FakeRecipeRepository : FakeDatabase<PizzaRecipeDto>, IRecipeReposit
         return Task.FromResult(recipe);
     }
 
-    public void AddStandardRecipes()
+    public Task UpdateRecipe(PizzaRecipeDto recipe)
+    {
+        lock (_lock)
+        {
+            var existing = Get(x => x.RecipeType == recipe.RecipeType).FirstOrDefault()
+                ?? throw new PizzaException($"Recipe does not exists of type {recipe.RecipeType}.");
+
+            var updated = recipe with { Id = existing.Id };
+            Update(updated, existing.Id);
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task AddStandardRecipes()
     {
         if (Get(_ => true).Any())
-            return;
+            return Task.CompletedTask;
 
         foreach (var recipe in GetStandardRecipes())
             AddRecipe(recipe).GetAwaiter().GetResult();
+
+        return Task.CompletedTask;
 
         static List<PizzaRecipeDto> GetStandardRecipes() =>
         [
