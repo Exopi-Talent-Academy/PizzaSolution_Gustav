@@ -190,6 +190,35 @@
       </div>
     </div>
 
+    <!-- Realistic Customer Simulation Controls Banner -->
+    <div class="simulation-banner">
+      <div class="simulation-text">
+        <h3>⚡ Realistic Customer Habits & Workload Simulation</h3>
+        <p>Simulate customer ordering habits across lunch rushes, dinner peaks, stock consumption, and automatic restocking.</p>
+      </div>
+      <div class="simulation-btn-group">
+        <button class="btn btn-secondary btn-sim" onclick="runSimulation(1)">
+          <span>⏱️</span> Simulate 1 Day
+        </button>
+        <button class="btn btn-secondary btn-sim" onclick="runSimulation(3)">
+          <span>📅</span> Simulate 3 Days
+        </button>
+        <button class="btn btn-primary btn-sim" onclick="runSimulation(7)">
+          <span>🚀</span> Simulate 7 Days (1 Week)
+        </button>
+      </div>
+    </div>
+
+    <!-- Simulation Results Box -->
+    <div id="simulation-results-box" class="simulation-results-box hidden">
+      <div class="sim-header">
+        <h4>📊 Workload Simulation Results</h4>
+        <button class="btn-close" onclick="document.getElementById('simulation-results-box').classList.add('hidden')">&times;</button>
+      </div>
+      <div id="simulation-summary-stats" class="sim-summary-stats"></div>
+      <div id="simulation-log-list" class="sim-log-list"></div>
+    </div>
+
     <!-- Management KPI Stats Row -->
     <div class="stats-kpi-grid" id="mgr-kpi-grid">
       <div class="kpi-card">

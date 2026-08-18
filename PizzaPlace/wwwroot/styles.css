@@ -1101,6 +1101,96 @@ body {
   to { transform: translateY(20px); opacity: 0; }
 }
 
+/* Simulation Controls & Results */
+.simulation-banner {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: var(--radius);
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.simulation-text h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 3px;
+  color: var(--text-dark);
+}
+
+.simulation-text p {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.simulation-btn-group {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-sim {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.simulation-results-box {
+  background: #0F172A;
+  color: white;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid #334155;
+  box-shadow: var(--shadow-md);
+  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sim-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #334155;
+}
+
+.sim-header h4 {
+  font-size: 16px;
+  color: #38BDF8;
+}
+
+.sim-summary-stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  background: #1E293B;
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+
+.sim-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #CBD5E1;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
 @media (max-width: 768px) {
   .hero-heading { font-size: 26px; }
   .management-split-layout { grid-template-columns: 1fr; }
@@ -1108,4 +1198,5 @@ body {
   .header-container { flex-direction: column; align-items: stretch; }
   .order-type-tabs { align-self: center; }
   .bottom-checkout-card { flex-direction: column; text-align: center; }
+  .simulation-banner { flex-direction: column; align-items: stretch; }
 }

@@ -975,3 +975,37 @@ async function handleAutoRestock() {
     btn.textContent = 'Run Smart Auto-Restock Now 📦';
   }
 }
+
+// Realistic Multi-Day Customer Simulation
+async function runSimulation(days) {
+  showToast(`⚡ Running realistic ${days}-day restaurant simulation...`);
+  const box = document.getElementById('simulation-results-box');
+  const statsDiv = document.getElementById('simulation-summary-stats');
+  const logsDiv = document.getElementById('simulation-log-list');
+
+  try {
+    const res = await fetch(`${API_BASE}/simulation/run?days=${days}`, {
+      method: 'POST'
+    });
+    if (!res.ok) throw new Error('Simulation failed');
+    const result = await res.json();
+
+    box.classList.remove('hidden');
+    statsDiv.innerHTML = `
+      <span>📅 ${result.daysSimulated} Day${result.daysSimulated > 1 ? 's' : ''} Simulated</span>
+      <span>📦 ${result.totalOrdersCreated} Orders Placed</span>
+      <span>🍕 ${result.totalPizzasBaked} Pizzas Baked</span>
+      <span style="color:#4ADE80;">💰 $${result.totalRevenueGenerated.toFixed(2)} Revenue</span>
+      <span>🔄 ${result.restocksPerformed} Restocks Executed</span>
+    `;
+
+    logsDiv.innerHTML = result.dayLogs.map(l => `<div>${l}</div>`).join('');
+    
+    // Refresh all management stats and warehouse stock levels live!
+    await refreshManagementView();
+    showToast(`✅ ${days}-Day simulation complete! Management view updated live.`);
+  } catch (err) {
+    console.error(err);
+    showToast(`❌ Simulation failed: ${err.message}`);
+  }
+}
