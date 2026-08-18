@@ -18,6 +18,7 @@ public enum StockType
     Bacon,
     DoubleBacon,
     TrippleBacon,
+    RayOfSunshine,
     Chocolate,
     Cola,
     ZeroCola,
