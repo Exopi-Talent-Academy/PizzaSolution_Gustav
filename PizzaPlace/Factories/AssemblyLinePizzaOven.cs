@@ -1,4 +1,5 @@
-﻿using PizzaPlace.Models;
+using PizzaPlace.Models;
+using PizzaPlace.Pizzas;
 
 namespace PizzaPlace.Factories;
 
@@ -17,6 +18,23 @@ public class AssemblyLinePizzaOven(TimeProvider timeProvider) : PizzaOven(timePr
 
     protected override void PlanPizzaMaking(IEnumerable<(PizzaRecipeDto Recipe, Guid Guid)> recipeOrders)
     {
-        throw new NotImplementedException();
+        var groupedByType = recipeOrders.GroupBy(x => x.Recipe.RecipeType);
+
+        foreach (var group in groupedByType)
+        {
+            var currentCookingTime = group.First().Recipe.CookingTimeMinutes + SetupTimeMinutes;
+
+            foreach (var (recipe, guid) in group)
+            {
+                _pizzaQueue.Enqueue((MakePizza(recipe, currentCookingTime), guid));
+                currentCookingTime = Math.Max(currentCookingTime - SubsequentPizzaTimeSavingsInMinutes, MinimumCookingTimeMinutes);
+            }
+        }
     }
+
+    private Func<Task<Pizza?>> MakePizza(PizzaRecipeDto recipe, int cookingTimeMinutes) => async () =>
+    {
+        await CookPizza(cookingTimeMinutes);
+        return GetPizza(recipe.RecipeType);
+    };
 }

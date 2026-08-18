@@ -1,4 +1,4 @@
-﻿using PizzaPlace.Models;
+using PizzaPlace.Models;
 using PizzaPlace.Pizzas;
 
 namespace PizzaPlace.Factories;
@@ -14,6 +14,38 @@ public class GiantRevolvingPizzaOven(TimeProvider timeProvider) : PizzaOven(time
 
     protected override void PlanPizzaMaking(IEnumerable<(PizzaRecipeDto Recipe, Guid Guid)> recipeOrders)
     {
-        throw new NotImplementedException();
+        var groupedByCookingTime = recipeOrders.GroupBy(x => x.Recipe.CookingTimeMinutes);
+
+        foreach (var group in groupedByCookingTime)
+        {
+            var cookingTime = group.Key;
+            var chunks = group.Chunk(GiantRevolvingPizzaOvenCapacity);
+
+            foreach (var chunk in chunks)
+            {
+                foreach (var (recipe, guid) in chunk)
+                {
+                    _pizzaQueue.Enqueue((MakePizza(recipe), guid));
+                }
+
+                var emptySpots = GiantRevolvingPizzaOvenCapacity - chunk.Length;
+                for (var i = 0; i < emptySpots; i++)
+                {
+                    _pizzaQueue.Enqueue((MakeEmptySpot(cookingTime), Guid.NewGuid()));
+                }
+            }
+        }
     }
+
+    private Func<Task<Pizza?>> MakePizza(PizzaRecipeDto recipe) => async () =>
+    {
+        await CookPizza(recipe.CookingTimeMinutes);
+        return GetPizza(recipe.RecipeType);
+    };
+
+    private Func<Task<Pizza?>> MakeEmptySpot(int cookingTimeMinutes) => async () =>
+    {
+        await CookPizza(cookingTimeMinutes);
+        return null;
+    };
 }
