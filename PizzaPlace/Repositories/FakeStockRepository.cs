@@ -1,4 +1,4 @@
-﻿using PizzaPlace.Models;
+using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 
 namespace PizzaPlace.Repositories;
@@ -33,6 +33,9 @@ public class FakeStockRepository : FakeDatabase<StockDto>, IStockRepository
     public Task<StockDto> GetStock(StockType stockType) =>
         Task.FromResult(Get(x => x.StockType == stockType)
             .FirstOrDefault(new StockDto(stockType, 0)));
+
+    public Task<Dictionary<StockType, int>> GetAllStock() =>
+        Task.FromResult(Get(x => true).ToDictionary(x => x.StockType, x => x.Amount));
 
     public Task<StockDto> TakeStock(StockType stockType, int amount)
     {

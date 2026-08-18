@@ -62,11 +62,14 @@ public class MenuServiceTests
     }
 
     [TestMethod]
-    [DataRow(11, 0, 0, "Lunch Menu")]      // 11:00:00 UTC -> Lunch begins
+    [DataRow(10, 49, 59, "Standard Menu")] // 10:49:59 UTC -> Before 10-min early buffer
+    [DataRow(10, 50, 0, "Lunch Menu")]     // 10:50:00 UTC -> 10-min early lunch buffer begins
+    [DataRow(11, 0, 0, "Lunch Menu")]      // 11:00:00 UTC -> Core lunch begins
     [DataRow(12, 30, 0, "Lunch Menu")]     // 12:30:00 UTC -> Mid-lunch
-    [DataRow(13, 59, 59, "Lunch Menu")]    // 13:59:59 UTC -> End of lunch
-    [DataRow(10, 59, 59, "Standard Menu")] // 10:59:59 UTC -> Before lunch
-    [DataRow(14, 0, 0, "Standard Menu")]   // 14:00:00 UTC -> After lunch
+    [DataRow(13, 59, 59, "Lunch Menu")]    // 13:59:59 UTC -> Core lunch end
+    [DataRow(14, 0, 0, "Lunch Menu")]      // 14:00:00 UTC -> In 10-min late grace buffer
+    [DataRow(14, 9, 59, "Lunch Menu")]     // 14:09:59 UTC -> End of late grace buffer
+    [DataRow(14, 10, 0, "Standard Menu")]  // 14:10:00 UTC -> Standard menu resumes
     [DataRow(20, 0, 0, "Standard Menu")]   // 20:00:00 UTC -> Evening dinner
     public void GetMenu_TimeBoundaries_ReturnsExpectedMenu(int hour, int minute, int second, string expectedTitle)
     {

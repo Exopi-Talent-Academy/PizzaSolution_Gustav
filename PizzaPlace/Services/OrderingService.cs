@@ -3,6 +3,7 @@ using PizzaPlace.Factories;
 using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 using PizzaPlace.Pizzas;
+using PizzaPlace.Repositories;
 
 namespace PizzaPlace.Services;
 
@@ -10,12 +11,29 @@ public class OrderingService : IOrderingService
 {
     private readonly IStockService _stockService;
     private readonly IRecipeService _recipeService;
-    private readonly IPizzaOven _pizzaOven;
+    private readonly IPizzaOven? _pizzaOven;
     private readonly IMenuService? _menuService;
     private readonly ISmartOvenDispatcher? _smartOvenDispatcher;
+    private readonly IOrderRepository? _orderRepository;
     private readonly TimeProvider _timeProvider;
 
     private static readonly ConcurrentDictionary<Guid, OrderTrackingDto> _orderTracker = new();
+
+    public OrderingService(
+        IStockService stockService,
+        IRecipeService recipeService,
+        IMenuService menuService,
+        ISmartOvenDispatcher smartOvenDispatcher,
+        IOrderRepository orderRepository,
+        TimeProvider timeProvider)
+    {
+        _stockService = stockService;
+        _recipeService = recipeService;
+        _menuService = menuService;
+        _smartOvenDispatcher = smartOvenDispatcher;
+        _orderRepository = orderRepository;
+        _timeProvider = timeProvider;
+    }
 
     public OrderingService(
         IStockService stockService,
@@ -66,11 +84,15 @@ public class OrderingService : IOrderingService
         {
             (selectedOven, estimatedMinutes, ovenName) = _smartOvenDispatcher.SelectBestOven(prepareOrder);
         }
-        else
+        else if (_pizzaOven is not null)
         {
             selectedOven = _pizzaOven;
             estimatedMinutes = prepareOrder.Sum(x => x.RecipeDto.CookingTimeMinutes * x.OrderAmount);
             ovenName = selectedOven.GetType().Name;
+        }
+        else
+        {
+            throw new InvalidOperationException("No pizza oven or dispatcher configured.");
         }
 
         // Calculate total cost using active menu
@@ -91,6 +113,11 @@ public class OrderingService : IOrderingService
 
         _orderTracker[orderId] = tracking;
 
+        if (_orderRepository is not null)
+        {
+            await _orderRepository.SaveOrderAsync(tracking);
+        }
+
         // Background baking with completion callback
         _ = Task.Run(async () =>
         {
@@ -98,22 +125,37 @@ public class OrderingService : IOrderingService
             {
                 var pizzas = await selectedOven.PreparePizzas(prepareOrder, stock);
                 var completedAt = _timeProvider.GetUtcNow();
-                _orderTracker[orderId] = tracking with
+                var updatedTracking = tracking with
                 {
                     Status = "Ready",
                     CompletedAt = completedAt,
                     PreparedPizzas = pizzas.ToList()
                 };
 
+                _orderTracker[orderId] = updatedTracking;
+
+                if (_orderRepository is not null)
+                {
+                    await _orderRepository.UpdateOrderAsync(updatedTracking);
+                }
+
                 Console.WriteLine($"[PIZZA PLACE] Order {orderId} is READY! Baked {pizzas.Count()} pizzas using {ovenName} at {completedAt:HH:mm:ss} UTC.");
             }
             catch (Exception ex)
             {
-                _orderTracker[orderId] = tracking with
+                var failedTracking = tracking with
                 {
                     Status = "Failed",
                     ErrorMessage = ex.Message
                 };
+
+                _orderTracker[orderId] = failedTracking;
+
+                if (_orderRepository is not null)
+                {
+                    await _orderRepository.UpdateOrderAsync(failedTracking);
+                }
+
                 Console.WriteLine($"[PIZZA PLACE] Order {orderId} FAILED during baking: {ex.Message}");
             }
         });
@@ -132,11 +174,38 @@ public class OrderingService : IOrderingService
             throw new PizzaException($"Missing recipe. Recipe service did not return a recipe for {pizzaType} which was expected.");
     }
 
-    public OrderTrackingDto? GetOrderStatus(Guid orderId) =>
-        _orderTracker.TryGetValue(orderId, out var tracking) ? tracking : null;
+    public OrderTrackingDto? GetOrderStatus(Guid orderId)
+    {
+        if (_orderTracker.TryGetValue(orderId, out var tracking))
+            return tracking;
 
-    public IEnumerable<OrderTrackingDto> GetAllOrders() =>
-        _orderTracker.Values;
+        if (_orderRepository is not null)
+        {
+            var fromDb = _orderRepository.GetOrderAsync(orderId).GetAwaiter().GetResult();
+            if (fromDb is not null)
+            {
+                _orderTracker[orderId] = fromDb;
+                return fromDb;
+            }
+        }
+
+        return null;
+    }
+
+    public IEnumerable<OrderTrackingDto> GetAllOrders()
+    {
+        if (_orderRepository is not null)
+        {
+            var dbOrders = _orderRepository.GetAllOrdersAsync().GetAwaiter().GetResult().ToList();
+            foreach (var order in dbOrders)
+            {
+                _orderTracker[order.OrderId] = order;
+            }
+            return dbOrders;
+        }
+
+        return _orderTracker.Values;
+    }
 
     public async Task<IEnumerable<Pizza>> HandlePizzaOrder(PizzaOrder order)
     {
@@ -151,7 +220,8 @@ public class OrderingService : IOrderingService
             .Select(x => new PizzaPrepareOrder(GetPizzaRecipe(x.Key, recipes), x.Aggregate(0, (total, request) => total + request.Amount)))
             .ToComparableList();
 
-        return await _pizzaOven.PreparePizzas(prepareOrder, stock);
+        var oven = _pizzaOven ?? (_smartOvenDispatcher?.SelectBestOven(prepareOrder).Oven) ?? throw new InvalidOperationException("No oven configured.");
+        return await oven.PreparePizzas(prepareOrder, stock);
 
         PizzaRecipeDto GetPizzaRecipe(PizzaRecipeType pizzaType, ComparableList<PizzaRecipeDto> recipesList) =>
             recipesList.FirstOrDefault(x => x.RecipeType == pizzaType) ??

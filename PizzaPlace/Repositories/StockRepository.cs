@@ -116,6 +116,27 @@ public class StockRepository : IStockRepository
         return new StockDto(stockType, 0);
     }
 
+    public async Task<Dictionary<StockType, int>> GetAllStock()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT StockType, Amount FROM Stocks;";
+
+        var result = new Dictionary<StockType, int>();
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            if (Enum.TryParse<StockType>(reader.GetString(0), out var stockType))
+            {
+                result[stockType] = reader.GetInt32(1);
+            }
+        }
+
+        return result;
+    }
+
     public async Task<StockDto> TakeStock(StockType stockType, int amount)
     {
         if (amount <= 0)

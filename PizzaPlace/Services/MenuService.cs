@@ -22,7 +22,8 @@ public class MenuService : IMenuService
     public Menu GetMenu(DateTimeOffset menuDate)
     {
         var utcTime = menuDate.UtcDateTime.TimeOfDay;
-        var isLunch = utcTime >= new TimeSpan(11, 0, 0) && utcTime < new TimeSpan(14, 0, 0);
+        // Lunch offer runs from 11:00 to 14:00 UTC with a 10-minute early/late grace buffer (10:50 to 14:10 UTC)
+        var isLunch = utcTime >= new TimeSpan(10, 50, 0) && utcTime < new TimeSpan(14, 10, 0);
 
         return isLunch ? CreateLunchMenu() : CreateStandardMenu();
     }
@@ -32,7 +33,12 @@ public class MenuService : IMenuService
         var baseMenu = GetMenu(menuDate);
         var updatedPizzas = new List<MenuItem>();
 
-        // Dynamically evaluate SoldOut flags based on live repository stock
+        // Optimized single-query batch stock loading
+        var stockSnapshot = _stockRepository is not null
+            ? await _stockRepository.GetAllStock()
+            : new Dictionary<StockType, int>();
+
+        // Dynamically evaluate SoldOut flags in-memory
         foreach (var item in baseMenu.Items)
         {
             var isSoldOut = false;
@@ -43,8 +49,8 @@ public class MenuService : IMenuService
                     var recipe = await _recipeRepository.GetRecipe(item.PizzaType);
                     foreach (var ingredient in recipe.Ingredients)
                     {
-                        var stock = await _stockRepository.GetStock(ingredient.StockType);
-                        if (stock.Amount < ingredient.Amount)
+                        var available = stockSnapshot.GetValueOrDefault(ingredient.StockType, 0);
+                        if (available < ingredient.Amount)
                         {
                             isSoldOut = true;
                             break;
@@ -73,13 +79,8 @@ public class MenuService : IMenuService
         var updatedDrinks = new List<DrinkItemDto>();
         foreach (var drink in drinks)
         {
-            var isSoldOut = false;
-            if (_stockRepository is not null)
-            {
-                var stock = await _stockRepository.GetStock(Enum.Parse<StockType>(drink.DrinkType.ToString()));
-                if (stock.Amount <= 0)
-                    isSoldOut = true;
-            }
+            var stockType = Enum.Parse<StockType>(drink.DrinkType.ToString());
+            var isSoldOut = _stockRepository is not null && stockSnapshot.GetValueOrDefault(stockType, 0) <= 0;
             updatedDrinks.Add(drink with { SoldOut = isSoldOut });
         }
 
@@ -95,13 +96,8 @@ public class MenuService : IMenuService
         var updatedSides = new List<SideItemDto>();
         foreach (var side in sides)
         {
-            var isSoldOut = false;
-            if (_stockRepository is not null)
-            {
-                var stock = await _stockRepository.GetStock(Enum.Parse<StockType>(side.SideType.ToString()));
-                if (stock.Amount <= 0)
-                    isSoldOut = true;
-            }
+            var stockType = Enum.Parse<StockType>(side.SideType.ToString());
+            var isSoldOut = _stockRepository is not null && stockSnapshot.GetValueOrDefault(stockType, 0) <= 0;
             updatedSides.Add(side with { SoldOut = isSoldOut });
         }
 

@@ -32,6 +32,7 @@ services.AddSingleton(TimeProvider.System);
 
 services.AddTransient<IStockRepository>(sp => new StockRepository(sp.GetRequiredService<IConfiguration>()));
 services.AddTransient<IRecipeRepository>(sp => new RecipeRepository(sp.GetRequiredService<IConfiguration>()));
+services.AddTransient<IOrderRepository>(sp => new OrderRepository(sp.GetRequiredService<IConfiguration>()));
 
 // Register ovens:
 services.AddTransient<NormalPizzaOven>();
@@ -58,7 +59,7 @@ app.UseStaticFiles();
 app.UseOpenApi();
 app.UseSwaggerUi();
 
-app.UseCors();
+app.UseCors("allowAll");
 
 app.MapControllers();
 
