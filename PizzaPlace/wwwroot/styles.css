@@ -253,6 +253,12 @@ body {
   border-color: #FED7AA;
 }
 
+.trait-choice-badge.standard {
+  background-color: #F1F5F9;
+  color: #334155;
+  border-color: #CBD5E1;
+}
+
 .menu-divider-header {
   grid-column: 1 / -1;
   display: flex;

@@ -157,10 +157,22 @@ async function fetchMenu() {
 }
 
 function getPizzasCategory(pizzaType) {
-  const isVeg = ['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'StandardPizza', 'EmptyPizza'].includes(pizzaType);
-  const isMeat = ['PepperoniPizza', 'HawaiianPizza', 'SpicyInfernoPizza', 'ExtremelyTastyPizza'].includes(pizzaType);
-  const isSpicy = ['SpicyInfernoPizza', 'HorseRadishPizza'].includes(pizzaType);
-  return { isVeg, isMeat, isSpicy };
+  const isMeat = ['PepperoniPizza'].includes(pizzaType); // 2+ meat portions
+  const isVeg = ['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'EmptyPizza'].includes(pizzaType);
+  const isSpicy = ['SpicyInfernoPizza'].includes(pizzaType);
+  const isStandard = ['StandardPizza', 'HawaiianPizza', 'HorseRadishPizza', 'ExtremelyTastyPizza', 'OddPizza', 'RarePizza'].includes(pizzaType);
+  return { isMeat, isVeg, isSpicy, isStandard };
+}
+
+function getPizzaBadge(pizzaType) {
+  if (pizzaType === 'PepperoniPizza') return { label: '🥩 Meat Lovers (2+ Meats)', className: 'meat' };
+  if (['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'EmptyPizza'].includes(pizzaType)) {
+    if (pizzaType === 'QuattroFormaggiPizza') return { label: '🧀 Vegetarian 4-Cheese', className: 'vegetarian' };
+    return { label: '🌱 Vegetarian', className: 'vegetarian' };
+  }
+  if (pizzaType === 'SpicyInfernoPizza') return { label: '🌶️ Spicy Specialty', className: 'spicy' };
+  if (pizzaType === 'ExtremelyTastyPizza') return { label: '🍕 Classic Gourmet', className: 'standard' };
+  return { label: '🍕 Classic Standard', className: 'standard' };
 }
 
 // Generate intelligent trait-matched combos dynamically
@@ -190,8 +202,8 @@ function getAvailableCombos() {
     },
     {
       id: 'combo-carnivore-feast',
-      title: '🥩 The Carnivore Feast Combo',
-      description: 'Traditional Pepperoni Pizza + Classic Crispy Fries + Ice Cold Coca-Cola',
+      title: '🥩 The Carnivore Feast Combo (2+ Meats)',
+      description: 'Traditional Double-Meat Pepperoni Pizza + Classic Crispy Fries + Ice Cold Coca-Cola',
       pizzaType: 'PepperoniPizza',
       drinkType: 'Cola',
       sideType: 'ClassicFries',
@@ -199,12 +211,12 @@ function getAvailableCombos() {
     },
     {
       id: 'combo-hawaiian-bacon',
-      title: '🥓 Smoky Hawaiian Trio',
+      title: '🍕 Smoky Hawaiian Classic Trio',
       description: 'Sweet & Savory Hawaiian Pizza + Seasoned Spiral Curly Fries + Coke Zero',
       pizzaType: 'HawaiianPizza',
       drinkType: 'ZeroCola',
       sideType: 'CurlyFries',
-      trait: 'meat'
+      trait: 'standard'
     },
     {
       id: 'combo-spicy-challenge',
@@ -256,9 +268,11 @@ function renderCombos() {
   if (state.activeFilter === 'vegetarian') {
     list = list.filter(c => c.trait === 'vegetarian' || c.id === 'combo-3');
   } else if (state.activeFilter === 'meat') {
-    list = list.filter(c => c.trait === 'meat' || c.id === 'combo-4');
+    list = list.filter(c => c.trait === 'meat');
   } else if (state.activeFilter === 'spicy') {
     list = list.filter(c => c.trait === 'spicy');
+  } else if (state.activeFilter === 'standard') {
+    list = list.filter(c => c.trait === 'standard' || c.id === 'combo-1');
   }
 
   // Deduplicate by ID
@@ -297,7 +311,7 @@ function renderCombos() {
   `).join('');
 }
 
-// Render Artisanal Pizzas (Prioritizing Filtered Trait to the Top)
+// Render Artisanal Pizzas (Prioritizing Filtered Trait to the Top with Always-On Badges)
 function renderPizzas() {
   const container = document.getElementById('pizzas-grid');
   const title = document.getElementById('pizza-menu-title');
@@ -320,60 +334,59 @@ function renderPizzas() {
 
   let matchingPizzas = [];
   let otherPizzas = [];
-  let badgeLabel = '';
-  let badgeClass = '';
 
   if (state.activeFilter === 'vegetarian') {
     matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isVeg);
     otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isVeg);
-    badgeLabel = '🌱 Vegetarian Choice';
-    badgeClass = 'vegetarian';
   } else if (state.activeFilter === 'meat') {
     matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isMeat);
     otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isMeat);
-    badgeLabel = '🥩 Meat Lover\'s Choice';
-    badgeClass = 'meat';
   } else if (state.activeFilter === 'spicy') {
     matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isSpicy);
     otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isSpicy);
-    badgeLabel = '🌶️ Spicy Specialty';
-    badgeClass = 'spicy';
+  } else if (state.activeFilter === 'standard') {
+    matchingPizzas = list.filter(p => getPizzasCategory(p.pizzaType).isStandard);
+    otherPizzas = list.filter(p => !getPizzasCategory(p.pizzaType).isStandard);
   } else {
     matchingPizzas = list;
     otherPizzas = [];
   }
 
-  const renderPizzaCard = (pizza, isPriority) => `
-    <div class="menu-card ${isPriority ? 'priority-card' : ''}">
-      ${isPriority ? `<div class="trait-choice-badge ${badgeClass}">${badgeLabel}</div>` : ''}
-      ${pizza.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
-      <h4 class="card-title">${pizza.description}</h4>
-      <p class="card-desc">Type: ${pizza.pizzaType}</p>
-      <div class="card-footer">
-        <div class="price-box">
-          <span class="price-current">$${pizza.price.toFixed(2)}</span>
-        </div>
-        <div class="card-actions">
-          <button 
-            class="btn btn-secondary btn-sm" 
-            ${pizza.soldOut ? 'disabled' : ''} 
-            onclick="openCustomizer('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
-          >
-            ⚙️ Customize
-          </button>
-          <button 
-            class="btn btn-primary btn-sm" 
-            ${pizza.soldOut ? 'disabled' : ''} 
-            onclick="addPizzaToCart('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
-          >
-            ${pizza.soldOut ? 'Sold Out' : '+ Quick Add'}
-          </button>
+  const renderPizzaCard = (pizza, isPriority) => {
+    const badge = getPizzaBadge(pizza.pizzaType);
+    return `
+      <div class="menu-card ${isPriority ? 'priority-card' : ''}">
+        <div class="trait-choice-badge ${badge.className}">${badge.label}</div>
+        ${pizza.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
+        <h4 class="card-title">${pizza.description}</h4>
+        <p class="card-desc">Type: ${pizza.pizzaType}</p>
+        <div class="card-footer">
+          <div class="price-box">
+            <span class="price-current">$${pizza.price.toFixed(2)}</span>
+          </div>
+          <div class="card-actions">
+            <button 
+              class="btn btn-secondary btn-sm" 
+              ${pizza.soldOut ? 'disabled' : ''} 
+              onclick="openCustomizer('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
+            >
+              ⚙️ Customize
+            </button>
+            <button 
+              class="btn btn-primary btn-sm" 
+              ${pizza.soldOut ? 'disabled' : ''} 
+              onclick="addPizzaToCart('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
+            >
+              ${pizza.soldOut ? 'Sold Out' : '+ Quick Add'}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  `;
+    `;
+  };
 
-  let html = matchingPizzas.map(p => renderPizzaCard(p, state.activeFilter !== 'all' && state.activeFilter !== 'combos')).join('');
+  const isFiltering = state.activeFilter !== 'all' && state.activeFilter !== 'combos';
+  let html = matchingPizzas.map(p => renderPizzaCard(p, isFiltering)).join('');
 
   if (otherPizzas.length > 0) {
     html += `
