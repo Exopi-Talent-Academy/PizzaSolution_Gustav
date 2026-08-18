@@ -247,15 +247,6 @@ public class StockRepository : IStockRepository
 
     public async Task AddStandardStocks()
     {
-        using var connection = new SqliteConnection(_connectionString);
-        await connection.OpenAsync();
-
-        var countCmd = connection.CreateCommand();
-        countCmd.CommandText = "SELECT COUNT(1) FROM Stocks;";
-        var count = (long)(await countCmd.ExecuteScalarAsync())!;
-        if (count > 0)
-            return;
-
         var defaultStocks = new List<StockDto>
         {
             // Fresh & Core Ingredients
@@ -294,7 +285,15 @@ public class StockRepository : IStockRepository
 
         foreach (var item in defaultStocks)
         {
-            await AddToStock(item);
+            var existing = await GetStock(item.StockType);
+            if (existing.Id == 0)
+            {
+                await AddToStock(item);
+            }
+            else if (existing.Amount < item.Amount)
+            {
+                await AddToStock(new StockDto(item.StockType, item.Amount - existing.Amount));
+            }
         }
     }
 }

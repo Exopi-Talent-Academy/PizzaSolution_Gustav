@@ -132,14 +132,17 @@ public class RecipeRepository : IRecipeRepository
         using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
 
-        var countCmd = connection.CreateCommand();
-        countCmd.CommandText = "SELECT COUNT(1) FROM Recipes;";
-        var count = (long)(await countCmd.ExecuteScalarAsync())!;
-        if (count > 0)
-            return;
-
         foreach (var recipe in GetStandardRecipes())
-            await AddRecipe(recipe);
+        {
+            var checkCmd = connection.CreateCommand();
+            checkCmd.CommandText = "SELECT COUNT(1) FROM Recipes WHERE RecipeType = @RecipeType;";
+            checkCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
+            var count = (long)(await checkCmd.ExecuteScalarAsync())!;
+            if (count == 0)
+            {
+                await AddRecipe(recipe);
+            }
+        }
 
         static List<PizzaRecipeDto> GetStandardRecipes() =>
         [
@@ -149,6 +152,49 @@ public class RecipeRepository : IRecipeRepository
                 new StockDto(StockType.GratedCheese, 1),
                 new StockDto(StockType.GenericSpices, 1)
             ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.MargheritaPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GratedCheese, 2),
+                new StockDto(StockType.GenericSpices, 1)
+            ], 8),
+            new PizzaRecipeDto(PizzaRecipeType.PepperoniPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GratedCheese, 1),
+                new StockDto(StockType.Bacon, 2)
+            ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.HawaiianPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GratedCheese, 1),
+                new StockDto(StockType.Bacon, 1)
+            ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.QuattroFormaggiPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.GratedCheese, 2),
+                new StockDto(StockType.UngratedCheese, 1)
+            ], 9),
+            new PizzaRecipeDto(PizzaRecipeType.VeggieDelightPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.BellPeppers, 2),
+                new StockDto(StockType.GratedCheese, 1)
+            ], 9),
+            new PizzaRecipeDto(PizzaRecipeType.SpicyInfernoPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.Bacon, 1),
+                new StockDto(StockType.GenericSpices, 2)
+            ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.HorseRadishPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GenericSpices, 1)
+            ], 9),
+            new PizzaRecipeDto(PizzaRecipeType.EmptyPizza, [
+                new StockDto(StockType.Dough, 1)
+            ], 5),
             new PizzaRecipeDto(PizzaRecipeType.ExtremelyTastyPizza, [
                 new StockDto(StockType.FermentedDough, 1),
                 new StockDto(StockType.Tomatoes, 1),
@@ -156,6 +202,16 @@ public class RecipeRepository : IRecipeRepository
                 new StockDto(StockType.GratedCheese, 1),
                 new StockDto(StockType.UngenericSpices, 1)
             ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.OddPizza, [
+                new StockDto(StockType.FermentedDough, 1),
+                new StockDto(StockType.RottenTomatoes, 1),
+                new StockDto(StockType.UngenericSpices, 1)
+            ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.RarePizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.UnicornDust, 1),
+                new StockDto(StockType.RayOfSunshine, 1)
+            ], 15),
         ];
     }
 }

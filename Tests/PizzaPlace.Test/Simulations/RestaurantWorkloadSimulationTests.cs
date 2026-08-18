@@ -166,9 +166,9 @@ public class RestaurantWorkloadSimulationTests
         // --- STEP 6: SUNDAY BIG CATERING BATCH (100 PIZZAS) ---
         Console.WriteLine("\n[DAY 4 - Sunday Catering Event]: Preparing and Restocking for Massive 100-Pizza Order...");
         await _stockRepo.AddToStock(new StockDto(StockType.Dough, 100));
-        await _stockRepo.AddToStock(new StockDto(StockType.Tomatoes, 100));
-        await _stockRepo.AddToStock(new StockDto(StockType.GratedCheese, 100));
-        await _stockRepo.AddToStock(new StockDto(StockType.GenericSpices, 50));
+        await _stockRepo.AddToStock(new StockDto(StockType.Tomatoes, 200));
+        await _stockRepo.AddToStock(new StockDto(StockType.GratedCheese, 150));
+        await _stockRepo.AddToStock(new StockDto(StockType.GenericSpices, 100));
 
         var bigEventOrder = new PizzaOrder([
             new PizzaAmount(PizzaRecipeType.StandardPizza, 50),
@@ -180,7 +180,7 @@ public class RestaurantWorkloadSimulationTests
         Console.WriteLine($"   Smart Oven Selected: {eventReceipt.ChosenOven} (Cooks all 100 pizzas in {eventReceipt.EstimatedTimeMinutes} mins!)");
         Console.WriteLine($"   Total Event Revenue: ${eventReceipt.TotalCost:F2}");
         Assert.AreEqual("GiantRevolvingPizzaOven", eventReceipt.ChosenOven);
-        Assert.AreEqual(10, eventReceipt.EstimatedTimeMinutes);
+        Assert.AreEqual(18, eventReceipt.EstimatedTimeMinutes);
 
         // --- STEP 7: KITCHEN ANALYTICS & INSIGHTS ---
         Console.WriteLine("\n[DAY 5 - Executive Analytics & Performance Summary]:");
