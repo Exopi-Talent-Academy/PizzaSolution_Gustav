@@ -17,3 +17,9 @@
 ## OS generated files
 .DS_Store
 Thumbs.db
+
+## Local Database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

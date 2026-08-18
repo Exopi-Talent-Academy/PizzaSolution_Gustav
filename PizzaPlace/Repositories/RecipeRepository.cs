@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 
@@ -5,8 +7,138 @@ namespace PizzaPlace.Repositories;
 
 public class RecipeRepository : IRecipeRepository
 {
-    public Task<long> AddRecipe(PizzaRecipeDto recipe) => throw new NotImplementedException("A real repository must be implemented.");
-    public Task<PizzaRecipeDto> GetRecipe(PizzaRecipeType recipeType) => throw new NotImplementedException("A real repository must be implemented.");
-    public Task UpdateRecipe(PizzaRecipeDto recipe) => throw new NotImplementedException("A real repository must be implemented.");
-    public Task AddStandardRecipes() => throw new NotImplementedException("A real repository must be implemented.");
+    private readonly string _connectionString;
+    private static readonly object _lock = new();
+
+    public RecipeRepository(string connectionString = "Data Source=pizzaplace.db")
+    {
+        _connectionString = connectionString;
+        InitializeDatabase();
+    }
+
+    private void InitializeDatabase()
+    {
+        lock (_lock)
+        {
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+
+            var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS Recipes (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    RecipeType TEXT UNIQUE NOT NULL,
+                    CookingTimeMinutes INTEGER NOT NULL,
+                    IngredientsJson TEXT NOT NULL
+                );
+                """;
+            command.ExecuteNonQuery();
+        }
+    }
+
+    public async Task<long> AddRecipe(PizzaRecipeDto recipe)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var checkCmd = connection.CreateCommand();
+        checkCmd.CommandText = "SELECT COUNT(1) FROM Recipes WHERE RecipeType = @RecipeType;";
+        checkCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
+
+        var count = (long)(await checkCmd.ExecuteScalarAsync())!;
+        if (count > 0)
+            throw new PizzaException($"Recipe already added for {recipe.RecipeType}.");
+
+        var insertCmd = connection.CreateCommand();
+        insertCmd.CommandText = """
+            INSERT INTO Recipes (RecipeType, CookingTimeMinutes, IngredientsJson)
+            VALUES (@RecipeType, @CookingTimeMinutes, @IngredientsJson);
+            SELECT last_insert_rowid();
+            """;
+        insertCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
+        insertCmd.Parameters.AddWithValue("@CookingTimeMinutes", recipe.CookingTimeMinutes);
+        insertCmd.Parameters.AddWithValue("@IngredientsJson", JsonSerializer.Serialize(recipe.Ingredients));
+
+        var id = (long)(await insertCmd.ExecuteScalarAsync())!;
+        return id;
+    }
+
+    public async Task<PizzaRecipeDto> GetRecipe(PizzaRecipeType recipeType)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, CookingTimeMinutes, IngredientsJson FROM Recipes WHERE RecipeType = @RecipeType;";
+        command.Parameters.AddWithValue("@RecipeType", recipeType.ToString());
+
+        using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            throw new PizzaException($"Recipe does not exists of type {recipeType}.");
+
+        var id = reader.GetInt64(0);
+        var cookingTime = reader.GetInt32(1);
+        var ingredientsJson = reader.GetString(2);
+        var ingredients = JsonSerializer.Deserialize<ComparableList<StockDto>>(ingredientsJson) ?? [];
+
+        return new PizzaRecipeDto(recipeType, ingredients, cookingTime, id);
+    }
+
+    public async Task UpdateRecipe(PizzaRecipeDto recipe)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var checkCmd = connection.CreateCommand();
+        checkCmd.CommandText = "SELECT Id FROM Recipes WHERE RecipeType = @RecipeType;";
+        checkCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
+
+        var idObj = await checkCmd.ExecuteScalarAsync();
+        if (idObj is null)
+            throw new PizzaException($"Recipe does not exists of type {recipe.RecipeType}.");
+
+        var updateCmd = connection.CreateCommand();
+        updateCmd.CommandText = """
+            UPDATE Recipes 
+            SET CookingTimeMinutes = @CookingTimeMinutes, IngredientsJson = @IngredientsJson 
+            WHERE RecipeType = @RecipeType;
+            """;
+        updateCmd.Parameters.AddWithValue("@CookingTimeMinutes", recipe.CookingTimeMinutes);
+        updateCmd.Parameters.AddWithValue("@IngredientsJson", JsonSerializer.Serialize(recipe.Ingredients));
+        updateCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
+
+        await updateCmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task AddStandardRecipes()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var countCmd = connection.CreateCommand();
+        countCmd.CommandText = "SELECT COUNT(1) FROM Recipes;";
+        var count = (long)(await countCmd.ExecuteScalarAsync())!;
+        if (count > 0)
+            return;
+
+        foreach (var recipe in GetStandardRecipes())
+            await AddRecipe(recipe);
+
+        static List<PizzaRecipeDto> GetStandardRecipes() =>
+        [
+            new PizzaRecipeDto(PizzaRecipeType.StandardPizza, [
+                new StockDto(StockType.Dough, 1),
+                new StockDto(StockType.Tomatoes, 2),
+                new StockDto(StockType.GratedCheese, 1),
+                new StockDto(StockType.GenericSpices, 1)
+            ], 10),
+            new PizzaRecipeDto(PizzaRecipeType.ExtremelyTastyPizza, [
+                new StockDto(StockType.FermentedDough, 1),
+                new StockDto(StockType.Tomatoes, 1),
+                new StockDto(StockType.RottenTomatoes, 1),
+                new StockDto(StockType.GratedCheese, 1),
+                new StockDto(StockType.UngenericSpices, 1)
+            ], 10),
+        ];
+    }
 }
