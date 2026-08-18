@@ -4,6 +4,27 @@ from pptx.util import Inches, Pt
 from pptx.enum.text import PP_ALIGN
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls
+
+def apply_transition(slide, transition_type="fade", speed="med"):
+    """Applies smooth OpenXML slide transitions to the slide."""
+    sld = slide._element
+    for child in list(sld):
+        if child.tag.endswith("transition"):
+            sld.remove(child)
+    
+    if transition_type == "push":
+        trans_xml = f'<p:transition {nsdecls("p")} spd="{speed}" advClick="1"><p:push dir="r"/></p:transition>'
+    elif transition_type == "wipe":
+        trans_xml = f'<p:transition {nsdecls("p")} spd="{speed}" advClick="1"><p:wipe dir="r"/></p:transition>'
+    elif transition_type == "wheel":
+        trans_xml = f'<p:transition {nsdecls("p")} spd="{speed}" advClick="1"><p:wheel spokes="1"/></p:transition>'
+    else:
+        trans_xml = f'<p:transition {nsdecls("p")} spd="{speed}" advClick="1"><p:fade/></p:transition>'
+    
+    trans_elem = parse_xml(trans_xml)
+    sld.append(trans_elem)
 
 def build_presentation():
     prs = Presentation()
@@ -763,10 +784,15 @@ def build_presentation():
             pt.font.color.rgb = COLOR_TEXT_MAIN
             pt.space_before = Pt(8)
 
+    # Apply smooth slide transitions across all slides
+    for idx, slide in enumerate(prs.slides):
+        # Subtle fade transition on slide 1, smooth push/fade transitions on content slides
+        apply_transition(slide, transition_type="fade", speed="med")
+
     # Save presentation
     output_path = "PizzaPlace_Client_and_Technical_Presentation.pptx"
     prs.save(output_path)
-    print(f"Presentation successfully created at: {output_path}")
+    print(f"Presentation successfully created with slide transitions at: {output_path}")
 
 if __name__ == "__main__":
     build_presentation()
