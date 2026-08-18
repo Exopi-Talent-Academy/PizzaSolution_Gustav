@@ -1,4 +1,4 @@
-﻿namespace PizzaPlace.Models.Types;
+namespace PizzaPlace.Models.Types;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum StockType
@@ -18,6 +18,14 @@ public enum StockType
     Bacon,
     DoubleBacon,
     TrippleBacon,
-    RayOfSunshine,
-    Chocolate
+    Chocolate,
+    Cola,
+    ZeroCola,
+    Lemonade,
+    SparklingWater,
+    IcedTea,
+    ClassicFries,
+    CurlyFries,
+    GarlicBread,
+    CheeseSticks,
 }

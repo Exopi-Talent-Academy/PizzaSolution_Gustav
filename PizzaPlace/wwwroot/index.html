@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pizza Place - Artisanal Automated Pizza, Combos & Sides</title>
+  <meta name="description" content="Welcome to Pizza Place. Automated artisanal pizzas, crispy fries, cold beverages, and 15% discount combo deals with smart oven routing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <span class="brand-icon">🍕</span>
+        <div class="brand-text">
+          <h1 class="brand-title">Pizza Place</h1>
+          <span class="brand-tagline">Automated Smart Oven Kitchen</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-analytics" class="btn btn-secondary btn-icon-text">
+          <span>📊</span> Kitchen Analytics
+        </button>
+        <button id="btn-open-restock" class="btn btn-secondary btn-icon-text">
+          <span>📦</span> Auto-Restock
+        </button>
+        <button id="btn-open-cart" class="btn btn-primary btn-cart">
+          <span>🛒</span> Cart
+          <span id="cart-badge" class="badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Promotional Banner -->
+  <section class="hero-banner">
+    <div class="hero-content">
+      <div class="hero-badge">⚡ SPECIAL PROMOTION</div>
+      <h2 class="hero-heading">Save 15% on All Pizza Combos</h2>
+      <p class="hero-subtext">Bundle any Pizza + Cold Beverage + Crispy Fries for an instant 15% discount, baked with our intelligent multi-oven system.</p>
+    </div>
+  </section>
+
+  <!-- Main Menu Container -->
+  <main class="menu-container">
+    <!-- Category Tabs -->
+    <nav class="category-nav">
+      <button class="nav-tab active" data-target="section-combos">🔥 Featured Combos (-15%)</button>
+      <button class="nav-tab" data-target="section-pizzas">🍕 Pizzas</button>
+      <button class="nav-tab" data-target="section-drinks">🥤 Drinks</button>
+      <button class="nav-tab" data-target="section-sides">🍟 Fries & Sides</button>
+    </nav>
+
+    <!-- SECTION 1: PREMADE COMBOS (AT THE TOP!) -->
+    <section id="section-combos" class="menu-section">
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">Chef's Recommended Combos</h3>
+          <p class="section-subtitle">Pre-assembled meals with guaranteed 15% savings</p>
+        </div>
+        <span class="combo-savings-pill">Save 15% Automatically</span>
+      </div>
+      <div id="combos-grid" class="cards-grid">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- SECTION 2: PIZZAS -->
+    <section id="section-pizzas" class="menu-section">
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">Artisanal Pizzas</h3>
+          <p id="pizza-menu-title" class="section-subtitle">Freshly baked upon order</p>
+        </div>
+      </div>
+      <div id="pizzas-grid" class="cards-grid">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- SECTION 3: DRINKS -->
+    <section id="section-drinks" class="menu-section">
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">Refreshing Beverages</h3>
+          <p class="section-subtitle">Chilled sodas, sparkling water, and craft teas</p>
+        </div>
+      </div>
+      <div id="drinks-grid" class="cards-grid-small">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- SECTION 4: FRIES & SIDES -->
+    <section id="section-sides" class="menu-section">
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">Crispy Fries & Sides</h3>
+          <p class="section-subtitle">Hot golden sides to complete your meal</p>
+        </div>
+      </div>
+      <div id="sides-grid" class="cards-grid-small">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div id="cart-drawer" class="cart-drawer">
+    <div class="cart-overlay" id="cart-overlay"></div>
+    <div class="cart-panel">
+      <div class="cart-header">
+        <h3>Your Order</h3>
+        <button id="btn-close-cart" class="btn-close">&times;</button>
+      </div>
+      <div id="cart-items" class="cart-items-container">
+        <!-- Cart items rendered here -->
+      </div>
+      <div class="cart-footer">
+        <div id="combo-discount-banner" class="discount-banner hidden">
+          <span>🎉 15% Combo Discount Applied!</span>
+          <span id="discount-amount">-$0.00</span>
+        </div>
+        <div class="cart-summary-row">
+          <span>Subtotal</span>
+          <span id="cart-subtotal">$0.00</span>
+        </div>
+        <div class="cart-summary-row total">
+          <span>Total</span>
+          <span id="cart-total">$0.00</span>
+        </div>
+        <button id="btn-checkout" class="btn btn-primary btn-block btn-lg" disabled>
+          Place Order & Bake 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Order Tracking Modal -->
+  <div id="tracking-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Order Live Tracking</h3>
+        <button class="btn-close" id="btn-close-tracking">&times;</button>
+      </div>
+      <div class="modal-body text-center">
+        <div id="tracking-spinner" class="status-spinner"></div>
+        <h4 id="tracking-status-title" class="status-heading">Preparing Your Order</h4>
+        <p id="tracking-order-id" class="order-id-label">Order #...</p>
+        
+        <div class="tracking-stats-box">
+          <div class="stat-item">
+            <span class="stat-label">Assigned Smart Oven</span>
+            <span id="tracking-oven" class="stat-value highlight">GiantRevolvingPizzaOven</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Estimated Bake Time</span>
+            <span id="tracking-time" class="stat-value">10 mins</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Paid</span>
+            <span id="tracking-cost" class="stat-value">$0.00</span>
+          </div>
+        </div>
+
+        <div id="ready-notification" class="ready-banner hidden">
+          <span class="ready-icon">🎉</span>
+          <div>
+            <strong>Your Order is Ready for Pickup!</strong>
+            <p>Hot, fresh, and perfectly baked.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Restock & Spoilage Protection Modal -->
+  <div id="restock-modal" class="modal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>Intelligent Inventory Auto-Restocker</h3>
+        <button class="btn-close" id="btn-close-restock">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Automated multi-item replenishment based on <strong>consumer order habits</strong>, with strict <strong>spoilage shelf-life limits</strong> and <strong>consolidated supplier shipping discounts</strong>.
+        </p>
+        
+        <button id="btn-trigger-restock" class="btn btn-primary btn-block">
+          Run Smart Auto-Restock Now 📦
+        </button>
+
+        <div id="restock-result" class="restock-report hidden">
+          <!-- Report populated via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kitchen Analytics Modal -->
+  <div id="analytics-modal" class="modal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>Kitchen & Business Analytics</h3>
+        <button class="btn-close" id="btn-close-analytics">&times;</button>
+      </div>
+      <div class="modal-body" id="analytics-content">
+        <!-- Analytics content rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

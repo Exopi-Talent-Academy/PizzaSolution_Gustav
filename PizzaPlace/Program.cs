@@ -45,10 +45,15 @@ services.AddTransient<IStockService, StockService>();
 services.AddTransient<IRecipeService, RecipeService>();
 services.AddTransient<IOrderingService, OrderingService>();
 services.AddTransient<IMenuService, MenuService>();
+services.AddTransient<IAutoRestockService, AutoRestockService>();
+services.AddTransient<IAnalyticsService, AnalyticsService>();
 
 var app = builder.Build();
 
 app.UseMiddleware<PizzaPlace.Middlewares.ExceptionHandlingMiddleware>();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseOpenApi();
 app.UseSwaggerUi();

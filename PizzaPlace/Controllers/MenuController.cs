@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using PizzaPlace.Services;
 
 namespace PizzaPlace.Controllers;
@@ -10,5 +10,11 @@ public class MenuController(TimeProvider timeProvider, IMenuService menuService)
     public IActionResult GetMenu()
     {
         return Ok(menuService.GetMenu(timeProvider.GetUtcNow()));
+    }
+
+    [HttpGet("full")]
+    public async Task<IActionResult> GetFullMenu()
+    {
+        return Ok(await menuService.GetFullMenuAsync(timeProvider.GetUtcNow()));
     }
 }

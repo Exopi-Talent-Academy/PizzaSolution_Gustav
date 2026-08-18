@@ -31,6 +31,28 @@ public class OrderingController(IOrderingService orderingService) : ControllerBa
         return Ok(orders);
     }
 
+    [HttpPost("cart")]
+    public async Task<IActionResult> PlaceCartOrder([FromBody] CartOrderRequest cartRequest)
+    {
+        var allPizzas = new List<PizzaAmount>();
+
+        if (cartRequest.Pizzas is not null)
+            allPizzas.AddRange(cartRequest.Pizzas);
+
+        if (cartRequest.Combos is not null)
+        {
+            foreach (var combo in cartRequest.Combos)
+            {
+                allPizzas.Add(new PizzaAmount(combo.PizzaType, (ushort)combo.Amount));
+            }
+        }
+
+        var pizzaOrder = new PizzaOrder(allPizzas.ToComparableList());
+        var receipt = await orderingService.PlaceOrderAsync(pizzaOrder);
+
+        return AcceptedAtAction(nameof(GetOrderStatus), new { orderId = receipt.OrderId }, receipt);
+    }
+
     [HttpPost("sync")]
     public async Task<IActionResult> PlacePizzaOrderSync([FromBody] PizzaOrder pizzaOrder)
     {

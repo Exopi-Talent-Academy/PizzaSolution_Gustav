@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using PizzaPlace.Models;
 using PizzaPlace.Repositories;
+using PizzaPlace.Services;
 
 namespace PizzaPlace.Controllers;
 
 [Route("api/restocking")]
-public class RestockingController(IStockRepository stockRepository) : ControllerBase
+public class RestockingController(
+    IStockRepository stockRepository,
+    IAutoRestockService autoRestockService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Restock([FromBody] ComparableList<StockDto> stock)
@@ -18,5 +21,12 @@ public class RestockingController(IStockRepository stockRepository) : Controller
         }
 
         return Ok(result);
+    }
+
+    [HttpPost("auto")]
+    public async Task<IActionResult> AutoRestock()
+    {
+        var report = await autoRestockService.RunAutoRestockAsync();
+        return Ok(report);
     }
 }

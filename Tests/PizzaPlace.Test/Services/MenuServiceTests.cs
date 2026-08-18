@@ -80,4 +80,30 @@ public class MenuServiceTests
         // Assert
         Assert.AreEqual(expectedTitle, actual.Title);
     }
+
+    [TestMethod]
+    public async Task GetFullMenuAsync_ReturnsCombosWith15PercentDiscount()
+    {
+        // Arrange
+        var service = GetService();
+        var time = new DateTimeOffset(2026, 8, 18, 18, 0, 0, TimeSpan.Zero);
+
+        // Act
+        var fullMenu = await service.GetFullMenuAsync(time);
+
+        // Assert
+        Assert.IsNotNull(fullMenu);
+        Assert.IsTrue(fullMenu.Combos.Count >= 4);
+        Assert.AreEqual(12, fullMenu.Pizzas.Count);
+        Assert.IsTrue(fullMenu.Drinks.Count >= 5);
+        Assert.IsTrue(fullMenu.Sides.Count >= 4);
+
+        foreach (var combo in fullMenu.Combos)
+        {
+            Assert.AreEqual(15, combo.DiscountPercent);
+            Assert.IsTrue(combo.ComboPrice < combo.OriginalPrice);
+            var expectedPrice = Math.Round(combo.OriginalPrice * 0.85, 2);
+            Assert.AreEqual(expectedPrice, combo.ComboPrice, 0.05);
+        }
+    }
 }
