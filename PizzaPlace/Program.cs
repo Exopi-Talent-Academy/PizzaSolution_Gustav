@@ -51,4 +51,9 @@ app.UseCors();
 
 app.MapControllers();
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IRecipeRepository>().AddStandardRecipes();
+}
+
 app.Run();

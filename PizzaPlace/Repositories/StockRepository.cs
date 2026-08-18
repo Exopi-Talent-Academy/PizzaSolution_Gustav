@@ -9,6 +9,10 @@ public class StockRepository : IStockRepository
     private readonly string _connectionString;
     private static readonly object _lock = new();
 
+    public StockRepository(IConfiguration configuration) : this(configuration.GetConnectionString("DefaultConnection") ?? "Data Source=pizzaplace.db")
+    {
+    }
+
     public StockRepository(string connectionString = "Data Source=pizzaplace.db")
     {
         _connectionString = connectionString;
