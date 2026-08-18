@@ -10,6 +10,7 @@ public class RecipeRepository : IRecipeRepository
     private readonly string _connectionString;
     private static readonly object _lock = new();
 
+    [ActivatorUtilitiesConstructor]
     public RecipeRepository(IConfiguration configuration) : this(configuration.GetConnectionString("DefaultConnection") ?? "Data Source=pizzaplace.db")
     {
     }

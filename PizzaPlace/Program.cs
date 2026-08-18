@@ -33,9 +33,13 @@ services.AddSingleton(TimeProvider.System);
 services.AddTransient<IStockRepository, StockRepository>();
 services.AddTransient<IRecipeRepository, RecipeRepository>();
 
-services.AddTransient<IPizzaOven, NormalPizzaOven>();
-services.AddTransient<IPizzaOven, AssemblyLinePizzaOven>();
+// Register ovens:
+services.AddTransient<NormalPizzaOven>();
+services.AddTransient<AssemblyLinePizzaOven>();
+services.AddTransient<GiantRevolvingPizzaOven>();
 services.AddTransient<IPizzaOven, GiantRevolvingPizzaOven>();
+
+services.AddTransient<ISmartOvenDispatcher, SmartOvenDispatcher>();
 
 services.AddTransient<IStockService, StockService>();
 services.AddTransient<IRecipeService, RecipeService>();
@@ -43,6 +47,8 @@ services.AddTransient<IOrderingService, OrderingService>();
 services.AddTransient<IMenuService, MenuService>();
 
 var app = builder.Build();
+
+app.UseMiddleware<PizzaPlace.Middlewares.ExceptionHandlingMiddleware>();
 
 app.UseOpenApi();
 app.UseSwaggerUi();

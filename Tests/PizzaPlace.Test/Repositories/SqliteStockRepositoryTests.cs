@@ -76,4 +76,21 @@ public class SqliteStockRepositoryTests
         var ex = await Assert.ThrowsExceptionAsync<PizzaException>(() => _repository.TakeStock(StockType.Bacon, 10));
         Assert.AreEqual("Not enough stock to take the given amount.", ex.Message);
     }
+
+    [TestMethod]
+    public async Task EnsureWorkspaceDatabaseFileCreated()
+    {
+        var localDbPath = @"C:\Users\Gustav Fausing\Desktop\pizzasolution\PizzaPlace\pizzaplace.db";
+        var stockRepo = new StockRepository($"Data Source={localDbPath}");
+        var recipeRepo = new RecipeRepository($"Data Source={localDbPath}");
+
+        await stockRepo.AddToStock(new StockDto(StockType.Dough, 50));
+        await stockRepo.AddToStock(new StockDto(StockType.Tomatoes, 100));
+        await stockRepo.AddToStock(new StockDto(StockType.GratedCheese, 50));
+        await stockRepo.AddToStock(new StockDto(StockType.GenericSpices, 30));
+
+        await recipeRepo.AddStandardRecipes();
+
+        Assert.IsTrue(File.Exists(localDbPath));
+    }
 }

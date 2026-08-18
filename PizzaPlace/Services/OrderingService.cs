@@ -1,32 +1,178 @@
-﻿using PizzaPlace.Factories;
+using System.Collections.Concurrent;
+using PizzaPlace.Factories;
 using PizzaPlace.Models;
 using PizzaPlace.Models.Types;
 using PizzaPlace.Pizzas;
 
 namespace PizzaPlace.Services;
 
-public class OrderingService(
-    IStockService stockService,
-    IRecipeService recipeService,
-    IPizzaOven pizzaOven) : IOrderingService
+public class OrderingService : IOrderingService
 {
-    public async Task<IEnumerable<Pizza>> HandlePizzaOrder(PizzaOrder order)
+    private readonly IStockService _stockService;
+    private readonly IRecipeService _recipeService;
+    private readonly IPizzaOven _pizzaOven;
+    private readonly IMenuService? _menuService;
+    private readonly ISmartOvenDispatcher? _smartOvenDispatcher;
+    private readonly TimeProvider _timeProvider;
+
+    private static readonly ConcurrentDictionary<Guid, OrderTrackingDto> _orderTracker = new();
+
+    public OrderingService(
+        IStockService stockService,
+        IRecipeService recipeService,
+        IPizzaOven pizzaOven,
+        IMenuService menuService,
+        ISmartOvenDispatcher smartOvenDispatcher,
+        TimeProvider timeProvider)
     {
-        var recipes = await recipeService.GetPizzaRecipes(order);
-        if (await stockService.HasInsufficientStock(order, recipes))
+        _stockService = stockService;
+        _recipeService = recipeService;
+        _pizzaOven = pizzaOven;
+        _menuService = menuService;
+        _smartOvenDispatcher = smartOvenDispatcher;
+        _timeProvider = timeProvider;
+    }
+
+    public OrderingService(
+        IStockService stockService,
+        IRecipeService recipeService,
+        IPizzaOven pizzaOven)
+    {
+        _stockService = stockService;
+        _recipeService = recipeService;
+        _pizzaOven = pizzaOven;
+        _timeProvider = TimeProvider.System;
+    }
+
+    public async Task<OrderReceiptDto> PlaceOrderAsync(PizzaOrder order)
+    {
+        var recipes = await _recipeService.GetPizzaRecipes(order);
+        if (await _stockService.HasInsufficientStock(order, recipes))
             throw new PizzaException("Unable to take in order. Insufficient stock.");
 
-        var stock = await stockService.GetStock(order, recipes);
+        var stock = await _stockService.GetStock(order, recipes);
 
         var prepareOrder = order.RequestedOrder
             .GroupBy(x => x.PizzaType)
             .Select(x => new PizzaPrepareOrder(GetPizzaRecipe(x.Key, recipes), x.Aggregate(0, (total, request) => total + request.Amount)))
             .ToComparableList();
 
-        return await pizzaOven.PreparePizzas(prepareOrder, stock);
+        // Determine optimal oven and calculate estimated cooking time
+        IPizzaOven selectedOven;
+        int estimatedMinutes;
+        string ovenName;
 
-        PizzaRecipeDto GetPizzaRecipe(PizzaRecipeType pizzaType, ComparableList<PizzaRecipeDto> recipes) =>
-            recipes.FirstOrDefault(x => x.RecipeType == pizzaType) ??
+        if (_smartOvenDispatcher is not null)
+        {
+            (selectedOven, estimatedMinutes, ovenName) = _smartOvenDispatcher.SelectBestOven(prepareOrder);
+        }
+        else
+        {
+            selectedOven = _pizzaOven;
+            estimatedMinutes = prepareOrder.Sum(x => x.RecipeDto.CookingTimeMinutes * x.OrderAmount);
+            ovenName = selectedOven.GetType().Name;
+        }
+
+        // Calculate total cost using active menu
+        var totalCost = CalculateTotalCost(order);
+        var orderId = Guid.NewGuid();
+        var placedAt = _timeProvider.GetUtcNow();
+
+        var tracking = new OrderTrackingDto(
+            OrderId: orderId,
+            Status: "Preparing",
+            TotalCost: totalCost,
+            EstimatedTimeMinutes: estimatedMinutes,
+            ChosenOven: ovenName,
+            PlacedAt: placedAt,
+            CompletedAt: null,
+            PreparedPizzas: null
+        );
+
+        _orderTracker[orderId] = tracking;
+
+        // Background baking with completion callback
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var pizzas = await selectedOven.PreparePizzas(prepareOrder, stock);
+                var completedAt = _timeProvider.GetUtcNow();
+                _orderTracker[orderId] = tracking with
+                {
+                    Status = "Ready",
+                    CompletedAt = completedAt,
+                    PreparedPizzas = pizzas.ToList()
+                };
+
+                Console.WriteLine($"[PIZZA PLACE] Order {orderId} is READY! Baked {pizzas.Count()} pizzas using {ovenName} at {completedAt:HH:mm:ss} UTC.");
+            }
+            catch (Exception ex)
+            {
+                _orderTracker[orderId] = tracking with
+                {
+                    Status = "Failed",
+                    ErrorMessage = ex.Message
+                };
+                Console.WriteLine($"[PIZZA PLACE] Order {orderId} FAILED during baking: {ex.Message}");
+            }
+        });
+
+        return new OrderReceiptDto(
+            OrderId: orderId,
+            Status: "Preparing",
+            TotalCost: totalCost,
+            EstimatedTimeMinutes: estimatedMinutes,
+            ChosenOven: ovenName,
+            PlacedAt: placedAt
+        );
+
+        PizzaRecipeDto GetPizzaRecipe(PizzaRecipeType pizzaType, ComparableList<PizzaRecipeDto> recipeList) =>
+            recipeList.FirstOrDefault(x => x.RecipeType == pizzaType) ??
             throw new PizzaException($"Missing recipe. Recipe service did not return a recipe for {pizzaType} which was expected.");
+    }
+
+    public OrderTrackingDto? GetOrderStatus(Guid orderId) =>
+        _orderTracker.TryGetValue(orderId, out var tracking) ? tracking : null;
+
+    public IEnumerable<OrderTrackingDto> GetAllOrders() =>
+        _orderTracker.Values;
+
+    public async Task<IEnumerable<Pizza>> HandlePizzaOrder(PizzaOrder order)
+    {
+        var recipes = await _recipeService.GetPizzaRecipes(order);
+        if (await _stockService.HasInsufficientStock(order, recipes))
+            throw new PizzaException("Unable to take in order. Insufficient stock.");
+
+        var stock = await _stockService.GetStock(order, recipes);
+
+        var prepareOrder = order.RequestedOrder
+            .GroupBy(x => x.PizzaType)
+            .Select(x => new PizzaPrepareOrder(GetPizzaRecipe(x.Key, recipes), x.Aggregate(0, (total, request) => total + request.Amount)))
+            .ToComparableList();
+
+        return await _pizzaOven.PreparePizzas(prepareOrder, stock);
+
+        PizzaRecipeDto GetPizzaRecipe(PizzaRecipeType pizzaType, ComparableList<PizzaRecipeDto> recipesList) =>
+            recipesList.FirstOrDefault(x => x.RecipeType == pizzaType) ??
+            throw new PizzaException($"Missing recipe. Recipe service did not return a recipe for {pizzaType} which was expected.");
+    }
+
+    private double CalculateTotalCost(PizzaOrder order)
+    {
+        if (_menuService is null)
+            return order.RequestedOrder.Sum(x => x.Amount * 10.0);
+
+        var currentMenu = _menuService.GetMenu(_timeProvider.GetUtcNow());
+        double total = 0;
+
+        foreach (var item in order.RequestedOrder)
+        {
+            var menuItem = currentMenu.Items.FirstOrDefault(x => x.PizzaType == item.PizzaType);
+            var price = menuItem?.Price ?? 10.0;
+            total += price * item.Amount;
+        }
+
+        return Math.Round(total, 2);
     }
 }
