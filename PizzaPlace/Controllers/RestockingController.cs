@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using PizzaPlace.Models;
 using PizzaPlace.Repositories;
 
@@ -10,6 +10,13 @@ public class RestockingController(IStockRepository stockRepository) : Controller
     [HttpPost]
     public async Task<IActionResult> Restock([FromBody] ComparableList<StockDto> stock)
     {
-        throw new NotImplementedException("Restocking has not been implemented.");
+        var result = new ComparableList<StockDto>();
+        foreach (var item in stock)
+        {
+            var updated = await stockRepository.AddToStock(item);
+            result.Add(updated);
+        }
+
+        return Ok(result);
     }
 }
