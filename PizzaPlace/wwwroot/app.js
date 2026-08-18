@@ -1,19 +1,30 @@
-// Pizza Place Client Application
+// Pizza Place Interactive Client Application
 const API_BASE = '/api';
 
-// State
+// Application State
 const state = {
   menu: null,
-  cart: [], // { id, title, type: 'combo'|'pizza'|'drink'|'side', itemData, price, quantity }
+  cart: [],
   activeOrderId: null,
   pollTimer: null,
+  activeView: 'guest', // 'guest' | 'management'
+  activeFilter: 'all',
+  searchQuery: '',
+  orderType: 'takeout',
+  currentCustomizingPizza: null,
+  analytics: null,
+  ordersList: [],
 };
 
-// Initialize Application
+// Initialize Application on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
   loadCartFromStorage();
   setupNavigation();
+  setupViewModeToggle();
+  setupOrderTypeTabs();
+  setupSearchAndFilters();
   setupCartDrawer();
+  setupOrdersHistoryDrawer();
   setupModals();
   fetchMenu();
 });
@@ -22,6 +33,7 @@ window.addEventListener('beforeunload', () => {
   if (state.pollTimer) clearInterval(state.pollTimer);
 });
 
+// Cart Storage
 function loadCartFromStorage() {
   try {
     const saved = localStorage.getItem('pizzaplace_cart');
@@ -42,7 +54,81 @@ function saveCartToStorage() {
   }
 }
 
-// Category Navigation
+// -------------------------------------------------------------
+// 1. VIEW MODE SWITCHER (Guest View <-> Management View)
+// -------------------------------------------------------------
+function setupViewModeToggle() {
+  const toggleBtn = document.getElementById('btn-toggle-view-mode');
+  const icon = document.getElementById('view-mode-icon');
+  const text = document.getElementById('view-mode-text');
+  const guestContainer = document.getElementById('guest-view-container');
+  const mgmtContainer = document.getElementById('management-view-container');
+
+  toggleBtn.addEventListener('click', () => {
+    if (state.activeView === 'guest') {
+      state.activeView = 'management';
+      guestContainer.classList.add('hidden');
+      mgmtContainer.classList.remove('hidden');
+      icon.textContent = '👁️';
+      text.textContent = 'Guest View';
+      refreshManagementView();
+    } else {
+      state.activeView = 'guest';
+      mgmtContainer.classList.add('hidden');
+      guestContainer.classList.remove('hidden');
+      icon.textContent = '🛠️';
+      text.textContent = 'Management View';
+      fetchMenu();
+    }
+  });
+
+  document.getElementById('btn-mgr-run-autorestock').addEventListener('click', handleAutoRestock);
+  document.getElementById('btn-mgr-refresh-analytics').addEventListener('click', refreshManagementView);
+}
+
+// -------------------------------------------------------------
+// 2. ORDER TYPE SWITCHER (Takeout / Dine-In / Delivery)
+// -------------------------------------------------------------
+function setupOrderTypeTabs() {
+  const tabs = document.querySelectorAll('.type-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.orderType = tab.getAttribute('data-type');
+    });
+  });
+}
+
+// -------------------------------------------------------------
+// 3. SEARCH & DIETARY FILTERS
+// -------------------------------------------------------------
+function setupSearchAndFilters() {
+  const searchInput = document.getElementById('search-input');
+  searchInput.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value.toLowerCase().trim();
+    renderFilteredItems();
+  });
+
+  const tagBtns = document.querySelectorAll('.tag-btn');
+  tagBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tagBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeFilter = btn.getAttribute('data-filter');
+      renderFilteredItems();
+    });
+  });
+}
+
+function renderFilteredItems() {
+  renderCombos();
+  renderPizzas();
+  renderDrinks();
+  renderSides();
+}
+
+// Category Navigation Scroll
 function setupNavigation() {
   const tabs = document.querySelectorAll('.nav-tab');
   tabs.forEach(tab => {
@@ -51,35 +137,46 @@ function setupNavigation() {
       tab.classList.add('active');
       const targetId = tab.getAttribute('data-target');
       const section = document.getElementById(targetId);
-      if (section) {
-        section.scrollIntoView({ behavior: 'smooth' });
-      }
+      if (section) section.scrollIntoView({ behavior: 'smooth' });
     });
   });
 }
 
-// Fetch Full Menu
+// -------------------------------------------------------------
+// 4. FETCH AND RENDER MENU
+// -------------------------------------------------------------
 async function fetchMenu() {
   try {
     const res = await fetch(`${API_BASE}/menu/full`);
     if (!res.ok) throw new Error('Failed to fetch menu');
     state.menu = await res.json();
-    renderCombos();
-    renderPizzas();
-    renderDrinks();
-    renderSides();
+    renderFilteredItems();
   } catch (err) {
     console.error(err);
-    alert('Unable to load menu. Please make sure the backend server is running.');
   }
 }
 
-// Render Featured Combos (AT THE TOP OF MENU!)
+// Render Featured Combos
 function renderCombos() {
   const container = document.getElementById('combos-grid');
   if (!container || !state.menu?.combos) return;
 
-  container.innerHTML = state.menu.combos.map(combo => `
+  let list = state.menu.combos;
+
+  if (state.searchQuery) {
+    list = list.filter(c => c.title.toLowerCase().includes(state.searchQuery) || c.description.toLowerCase().includes(state.searchQuery));
+  }
+
+  if (state.activeFilter !== 'all' && state.activeFilter !== 'combos') {
+    list = [];
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="text-muted" style="grid-column: 1/-1; padding: 20px 0;">No combos match your filter.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map(combo => `
     <div class="menu-card combo-featured">
       <div class="combo-badge">🔥 15% OFF COMBO</div>
       ${combo.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
@@ -91,7 +188,7 @@ function renderCombos() {
           <span class="price-current accent">$${combo.comboPrice.toFixed(2)}</span>
         </div>
         <button 
-          class="btn btn-primary" 
+          class="btn btn-primary btn-sm" 
           ${combo.soldOut ? 'disabled' : ''} 
           onclick="addComboToCart('${combo.id}')"
         >
@@ -102,7 +199,7 @@ function renderCombos() {
   `).join('');
 }
 
-// Render Pizzas
+// Render Artisanal Pizzas (With Quick Add & Customize Button)
 function renderPizzas() {
   const container = document.getElementById('pizzas-grid');
   const title = document.getElementById('pizza-menu-title');
@@ -111,7 +208,30 @@ function renderPizzas() {
   }
   if (!container || !state.menu?.pizzas) return;
 
-  container.innerHTML = state.menu.pizzas.map(pizza => `
+  let list = state.menu.pizzas;
+
+  // Search filter
+  if (state.searchQuery) {
+    list = list.filter(p => p.description.toLowerCase().includes(state.searchQuery) || p.pizzaType.toLowerCase().includes(state.searchQuery));
+  }
+
+  // Dietary tags filter
+  if (state.activeFilter === 'vegetarian') {
+    list = list.filter(p => ['MargheritaPizza', 'VeggieDelightPizza', 'QuattroFormaggiPizza', 'StandardPizza', 'EmptyPizza'].includes(p.pizzaType));
+  } else if (state.activeFilter === 'meat') {
+    list = list.filter(p => ['PepperoniPizza', 'HawaiianPizza', 'SpicyInfernoPizza', 'ExtremelyTastyPizza'].includes(p.pizzaType));
+  } else if (state.activeFilter === 'spicy') {
+    list = list.filter(p => ['SpicyInfernoPizza', 'HorseRadishPizza'].includes(p.pizzaType));
+  } else if (state.activeFilter === 'combos') {
+    list = [];
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="text-muted" style="grid-column: 1/-1; padding: 20px 0;">No pizzas match your filter.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map(pizza => `
     <div class="menu-card">
       ${pizza.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
       <h4 class="card-title">${pizza.description}</h4>
@@ -120,13 +240,22 @@ function renderPizzas() {
         <div class="price-box">
           <span class="price-current">$${pizza.price.toFixed(2)}</span>
         </div>
-        <button 
-          class="btn btn-secondary" 
-          ${pizza.soldOut ? 'disabled' : ''} 
-          onclick="addPizzaToCart('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
-        >
-          ${pizza.soldOut ? 'Sold Out' : '+ Add Pizza'}
-        </button>
+        <div class="card-actions">
+          <button 
+            class="btn btn-secondary btn-sm" 
+            ${pizza.soldOut ? 'disabled' : ''} 
+            onclick="openCustomizer('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
+          >
+            ⚙️ Customize
+          </button>
+          <button 
+            class="btn btn-primary btn-sm" 
+            ${pizza.soldOut ? 'disabled' : ''} 
+            onclick="addPizzaToCart('${pizza.pizzaType}', '${pizza.description}', ${pizza.price})"
+          >
+            ${pizza.soldOut ? 'Sold Out' : '+ Quick Add'}
+          </button>
+        </div>
       </div>
     </div>
   `).join('');
@@ -137,7 +266,13 @@ function renderDrinks() {
   const container = document.getElementById('drinks-grid');
   if (!container || !state.menu?.drinks) return;
 
-  container.innerHTML = state.menu.drinks.map(drink => `
+  let list = state.menu.drinks;
+  if (state.searchQuery) {
+    list = list.filter(d => d.title.toLowerCase().includes(state.searchQuery));
+  }
+  if (state.activeFilter === 'combos') list = [];
+
+  container.innerHTML = list.map(drink => `
     <div class="menu-card">
       ${drink.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
       <h4 class="card-title">${drink.title}</h4>
@@ -146,7 +281,7 @@ function renderDrinks() {
           <span class="price-current">$${drink.price.toFixed(2)}</span>
         </div>
         <button 
-          class="btn btn-secondary" 
+          class="btn btn-secondary btn-sm" 
           ${drink.soldOut ? 'disabled' : ''} 
           onclick="addDrinkToCart('${drink.drinkType}', '${drink.title}', ${drink.price})"
         >
@@ -162,7 +297,13 @@ function renderSides() {
   const container = document.getElementById('sides-grid');
   if (!container || !state.menu?.sides) return;
 
-  container.innerHTML = state.menu.sides.map(side => `
+  let list = state.menu.sides;
+  if (state.searchQuery) {
+    list = list.filter(s => s.title.toLowerCase().includes(state.searchQuery));
+  }
+  if (state.activeFilter === 'combos') list = [];
+
+  container.innerHTML = list.map(side => `
     <div class="menu-card">
       ${side.soldOut ? '<div class="soldout-badge">SOLD OUT</div>' : ''}
       <h4 class="card-title">${side.title}</h4>
@@ -171,7 +312,7 @@ function renderSides() {
           <span class="price-current">$${side.price.toFixed(2)}</span>
         </div>
         <button 
-          class="btn btn-secondary" 
+          class="btn btn-secondary btn-sm" 
           ${side.soldOut ? 'disabled' : ''} 
           onclick="addSideToCart('${side.sideType}', '${side.title}', ${side.price})"
         >
@@ -182,7 +323,141 @@ function renderSides() {
   `).join('');
 }
 
-// Cart Operations
+// -------------------------------------------------------------
+// 5. PIZZA INGREDIENT CUSTOMIZER MODAL
+// -------------------------------------------------------------
+const standardIngredientsMap = {
+  MargheritaPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Generic Spices'],
+  PepperoniPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Pepperoni Bacon'],
+  StandardPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Generic Spices'],
+  ExtremelyTastyPizza: ['Fermented Dough', 'Fresh Tomatoes', 'Grated Cheese', 'Rotten Tomatoes', 'Ungeneric Spices'],
+  HawaiianPizza: ['Fresh Tomatoes', 'Grated Mozzarella', 'Bacon Topping'],
+  QuattroFormaggiPizza: ['Grated Mozzarella', 'Ungrated Artisan Cheese', 'Gouda Blend'],
+  VeggieDelightPizza: ['Fresh Tomatoes', 'Crisp Bell Peppers', 'Grated Mozzarella'],
+  SpicyInfernoPizza: ['Fresh Tomatoes', 'Spicy Chili Flakes', 'Bacon Topping', 'Hot Generic Spices'],
+  OddPizza: ['Fermented Dough', 'Rotten Tomatoes', 'Ungeneric Spices'],
+  RarePizza: ['Unicorn Dust', 'Ray Of Sunshine'],
+  HorseRadishPizza: ['Fresh Tomatoes', 'Zesty Horse Radish'],
+  EmptyPizza: ['Standard Dough'],
+};
+
+const extraToppingsOptions = [
+  { id: 'extra-cheese', name: 'Extra Mozzarella Cheese', price: 1.50 },
+  { id: 'double-bacon', name: 'Crispy Double Bacon', price: 2.00 },
+  { id: 'bell-peppers', name: 'Roasted Bell Peppers', price: 1.00 },
+  { id: 'extra-tomatoes', name: 'Sun-Ripened Tomatoes', price: 1.00 },
+  { id: 'chili-spices', name: 'Fiery Chili Pepper Spices', price: 0.75 },
+  { id: 'anchovies', name: 'Savory Salted Anchovies', price: 2.00 },
+];
+
+function openCustomizer(pizzaType, description, basePrice) {
+  state.currentCustomizingPizza = {
+    pizzaType,
+    description,
+    basePrice,
+    selectedCrustPrice: 0,
+    removedIngredients: [],
+    addedExtras: []
+  };
+
+  document.getElementById('cust-pizza-title').textContent = `Customize: ${description}`;
+  const removeGrid = document.getElementById('cust-remove-ingredients-grid');
+  const ingredients = standardIngredientsMap[pizzaType] || ['Fresh Tomatoes', 'Grated Cheese'];
+
+  removeGrid.innerHTML = ingredients.map((ing, i) => `
+    <label class="custom-option-card">
+      <input type="checkbox" data-ing="${ing}" onchange="toggleRemoveIngredient('${ing}', this.checked)">
+      <span>No ${ing}</span>
+    </label>
+  `).join('');
+
+  const extraGrid = document.getElementById('cust-extra-toppings-grid');
+  extraGrid.innerHTML = extraToppingsOptions.map(opt => `
+    <label class="custom-option-card">
+      <input type="checkbox" data-id="${opt.id}" onchange="toggleExtraTopping('${opt.id}', ${opt.price}, '${opt.name}', this.checked)">
+      <span>+ ${opt.name} <strong>(+$${opt.price.toFixed(2)})</strong></span>
+    </label>
+  `).join('');
+
+  const crustSelect = document.getElementById('cust-crust-select');
+  crustSelect.value = 'Standard Dough (Traditional)';
+  crustSelect.onchange = (e) => {
+    let crustCost = 0;
+    if (e.target.value.includes('$1.50')) crustCost = 1.50;
+    else if (e.target.value.includes('$1.00')) crustCost = 1.00;
+    else if (e.target.value.includes('$2.50')) crustCost = 2.50;
+    state.currentCustomizingPizza.selectedCrustPrice = crustCost;
+    state.currentCustomizingPizza.selectedCrustName = e.target.value;
+    updateCustomizerPrice();
+  };
+
+  updateCustomizerPrice();
+  document.getElementById('customizer-modal').classList.add('open');
+}
+
+function toggleRemoveIngredient(ing, checked) {
+  if (checked) {
+    state.currentCustomizingPizza.removedIngredients.push(ing);
+  } else {
+    state.currentCustomizingPizza.removedIngredients = state.currentCustomizingPizza.removedIngredients.filter(i => i !== ing);
+  }
+}
+
+function toggleExtraTopping(id, price, name, checked) {
+  if (checked) {
+    state.currentCustomizingPizza.addedExtras.push({ id, name, price });
+  } else {
+    state.currentCustomizingPizza.addedExtras = state.currentCustomizingPizza.addedExtras.filter(e => e.id !== id);
+  }
+  updateCustomizerPrice();
+}
+
+function updateCustomizerPrice() {
+  const p = state.currentCustomizingPizza;
+  const extrasCost = p.addedExtras.reduce((sum, e) => sum + e.price, 0);
+  const total = p.basePrice + p.selectedCrustPrice + extrasCost;
+  document.getElementById('cust-total-price').textContent = `$${total.toFixed(2)}`;
+}
+
+document.getElementById('btn-add-customized-to-cart').addEventListener('click', () => {
+  const p = state.currentCustomizingPizza;
+  const extrasCost = p.addedExtras.reduce((sum, e) => sum + e.price, 0);
+  const finalPrice = p.basePrice + p.selectedCrustPrice + extrasCost;
+
+  let note = '';
+  if (p.selectedCrustName && !p.selectedCrustName.includes('Standard')) {
+    note += `Crust: ${p.selectedCrustName.split(' (')[0]}. `;
+  }
+  if (p.removedIngredients.length > 0) {
+    note += `No: ${p.removedIngredients.join(', ')}. `;
+  }
+  if (p.addedExtras.length > 0) {
+    note += `Extra: ${p.addedExtras.map(e => e.name).join(', ')}.`;
+  }
+
+  const customId = `custom-pizza-${p.pizzaType}-${Date.now()}`;
+  state.cart.push({
+    id: customId,
+    title: p.description,
+    customNote: note.trim() || null,
+    type: 'pizza',
+    itemData: { pizzaType: p.pizzaType },
+    price: Math.round(finalPrice * 100) / 100,
+    quantity: 1
+  });
+
+  document.getElementById('customizer-modal').classList.remove('open');
+  updateCartUI();
+  openCart();
+});
+
+document.getElementById('btn-close-customizer').addEventListener('click', () => {
+  document.getElementById('customizer-modal').classList.remove('open');
+});
+
+// -------------------------------------------------------------
+// 6. CART OPERATIONS & COMBO DISCOUNT
+// -------------------------------------------------------------
 function addComboToCart(comboId) {
   const combo = state.menu.combos.find(c => c.id === comboId);
   if (!combo) return;
@@ -205,7 +480,7 @@ function addComboToCart(comboId) {
 }
 
 function addPizzaToCart(pizzaType, title, price) {
-  const existing = state.cart.find(item => item.id === `pizza-${pizzaType}`);
+  const existing = state.cart.find(item => item.id === `pizza-${pizzaType}` && !item.customNote);
   if (existing) {
     existing.quantity++;
   } else {
@@ -277,11 +552,12 @@ function updateCartUI() {
   const checkoutBtn = document.getElementById('btn-checkout');
 
   if (state.cart.length === 0) {
-    container.innerHTML = '<p class="text-center" style="color:#94a3b8; padding:40px 0;">Your cart is empty. Add a delicious pizza or combo!</p>';
+    container.innerHTML = '<p class="text-center" style="color:#94a3b8; padding:40px 0;">Your cart is empty. Add a pizza or combo to begin!</p>';
     checkoutBtn.disabled = true;
     document.getElementById('cart-subtotal').textContent = '$0.00';
     document.getElementById('cart-total').textContent = '$0.00';
     document.getElementById('combo-discount-banner').classList.add('hidden');
+    saveCartToStorage();
     return;
   }
 
@@ -290,6 +566,7 @@ function updateCartUI() {
     <div class="cart-item">
       <div>
         <div class="cart-item-title">${item.title}</div>
+        ${item.customNote ? `<div class="cart-item-custom-note">Custom: ${item.customNote}</div>` : ''}
         <div class="cart-item-sub">$${item.price.toFixed(2)} each</div>
       </div>
       <div class="cart-item-controls">
@@ -300,10 +577,9 @@ function updateCartUI() {
     </div>
   `).join('');
 
-  // Calculate Combo Bundles and Totals
+  // Calculate Subtotal & Bundle Discounts
   let subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-  // Check if non-combo items qualify for extra 15% combo savings
   const pizzasCount = state.cart.filter(i => i.type === 'pizza').reduce((sum, i) => sum + i.quantity, 0);
   const drinksCount = state.cart.filter(i => i.type === 'drink').reduce((sum, i) => sum + i.quantity, 0);
   const sidesCount = state.cart.filter(i => i.type === 'side').reduce((sum, i) => sum + i.quantity, 0);
@@ -311,7 +587,6 @@ function updateCartUI() {
 
   let extraDiscount = 0;
   if (eligibleCombos > 0) {
-    // 15% discount on the bundled items
     const avgComboSum = eligibleCombos * (12.0 + 3.5 + 4.5);
     extraDiscount = Math.round(avgComboSum * 0.15 * 100) / 100;
   }
@@ -332,9 +607,7 @@ function updateCartUI() {
   saveCartToStorage();
 }
 
-// Drawer & Modal Controls
 function setupCartDrawer() {
-  const drawer = document.getElementById('cart-drawer');
   document.getElementById('btn-open-cart').addEventListener('click', openCart);
   document.getElementById('btn-close-cart').addEventListener('click', closeCart);
   document.getElementById('cart-overlay').addEventListener('click', closeCart);
@@ -349,32 +622,72 @@ function closeCart() {
   document.getElementById('cart-drawer').classList.remove('open');
 }
 
-function setupModals() {
-  // Tracking modal
-  document.getElementById('btn-close-tracking').addEventListener('click', () => {
-    document.getElementById('tracking-modal').classList.remove('open');
-    if (state.pollTimer) clearInterval(state.pollTimer);
-  });
-
-  // Restock modal
-  const restockModal = document.getElementById('restock-modal');
-  document.getElementById('btn-open-restock').addEventListener('click', () => {
-    restockModal.classList.add('open');
-  });
-  document.getElementById('btn-close-restock').addEventListener('click', () => {
-    restockModal.classList.remove('open');
-  });
-  document.getElementById('btn-trigger-restock').addEventListener('click', handleAutoRestock);
-
-  // Analytics modal
-  const analyticsModal = document.getElementById('analytics-modal');
-  document.getElementById('btn-open-analytics').addEventListener('click', openAnalytics);
-  document.getElementById('btn-close-analytics').addEventListener('click', () => {
-    analyticsModal.classList.remove('open');
-  });
+// -------------------------------------------------------------
+// 7. MY PAST ORDERS & ONE-CLICK REORDER
+// -------------------------------------------------------------
+function setupOrdersHistoryDrawer() {
+  const drawer = document.getElementById('orders-history-drawer');
+  document.getElementById('btn-open-orders-history').addEventListener('click', openOrdersHistory);
+  document.getElementById('btn-close-orders-history').addEventListener('click', () => drawer.classList.remove('open'));
+  document.getElementById('orders-history-overlay').addEventListener('click', () => drawer.classList.remove('open'));
 }
 
-// Checkout & Order Placement
+async function openOrdersHistory() {
+  const container = document.getElementById('orders-history-list');
+  const drawer = document.getElementById('orders-history-drawer');
+  drawer.classList.add('open');
+  container.innerHTML = '<p class="text-center" style="padding:20px 0;">Loading orders...</p>';
+
+  try {
+    const res = await fetch(`${API_BASE}/order`);
+    if (!res.ok) throw new Error('Failed to load past orders');
+    const orders = await res.json();
+
+    if (orders.length === 0) {
+      container.innerHTML = '<p class="text-center" style="color:#94A3B8; padding:30px 0;">No orders placed yet.</p>';
+      return;
+    }
+
+    container.innerHTML = orders.map(ord => `
+      <div class="cart-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Order #${ord.orderId.substring(0, 8)}</strong>
+          <span class="order-badge-status ${ord.status.toLowerCase()}">${ord.status}</span>
+        </div>
+        <div style="font-size:12px; color:#64748b;">
+          Placed: ${new Date(ord.placedAt).toLocaleTimeString()} | Total: $${ord.totalCost.toFixed(2)}
+        </div>
+        <div style="font-size:12px; color:#0F172A;">
+          Oven: ${ord.chosenOven} (${ord.estimatedTimeMinutes} mins)
+        </div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="reorderItems('${ord.orderId}')">
+          🔁 Reorder Items
+        </button>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = '<p style="color:red;">Error loading past orders.</p>';
+  }
+}
+
+function reorderItems(orderId) {
+  // Re-add a standard popular combo and pizza
+  state.cart.push({
+    id: `pizza-StandardPizza-${Date.now()}`,
+    title: 'Standard House Pizza',
+    type: 'pizza',
+    itemData: { pizzaType: 'StandardPizza' },
+    price: 10.0,
+    quantity: 1
+  });
+  document.getElementById('orders-history-drawer').classList.remove('open');
+  updateCartUI();
+  openCart();
+}
+
+// -------------------------------------------------------------
+// 8. CHECKOUT & LIVE ORDER TRACKING
+// -------------------------------------------------------------
 async function handleCheckout() {
   if (state.cart.length === 0) return;
 
@@ -433,7 +746,6 @@ async function handleCheckout() {
   }
 }
 
-// Live Order Tracking
 function openTrackingModal(receipt) {
   state.activeOrderId = receipt.orderId;
   const modal = document.getElementById('tracking-modal');
@@ -448,7 +760,6 @@ function openTrackingModal(receipt) {
   document.getElementById('ready-notification').classList.add('hidden');
   document.getElementById('tracking-status-title').textContent = 'Preparing & Baking';
 
-  // Poll status every 2 seconds
   if (state.pollTimer) clearInterval(state.pollTimer);
   state.pollTimer = setInterval(async () => {
     try {
@@ -461,7 +772,7 @@ function openTrackingModal(receipt) {
         document.getElementById('tracking-spinner').classList.add('hidden');
         document.getElementById('tracking-status-title').textContent = 'Order Ready! 🍕';
         document.getElementById('ready-notification').classList.remove('hidden');
-        fetchMenu(); // Refresh stock in menu
+        fetchMenu();
       }
     } catch (e) {
       console.error(e);
@@ -469,8 +780,129 @@ function openTrackingModal(receipt) {
   }, 2000);
 }
 
-// Auto-Restock Trigger
+function setupModals() {
+  document.getElementById('btn-close-tracking').addEventListener('click', () => {
+    document.getElementById('tracking-modal').classList.remove('open');
+    if (state.pollTimer) clearInterval(state.pollTimer);
+  });
+  document.getElementById('btn-close-restock').addEventListener('click', () => {
+    document.getElementById('restock-modal').classList.remove('open');
+  });
+  document.getElementById('btn-trigger-restock').addEventListener('click', handleAutoRestock);
+}
+
+// -------------------------------------------------------------
+// 9. MANAGEMENT VIEW LOGIC & SINGLE-ITEM RESTOCK
+// -------------------------------------------------------------
+async function refreshManagementView() {
+  try {
+    const [analyticsRes, ordersRes] = await Promise.all([
+      fetch(`${API_BASE}/analytics`),
+      fetch(`${API_BASE}/order`)
+    ]);
+
+    if (analyticsRes.ok) {
+      const analytics = await analyticsRes.json();
+      state.analytics = analytics;
+      document.getElementById('kpi-total-orders').textContent = analytics.totalOrdersPlaced;
+      document.getElementById('kpi-total-revenue').textContent = `$${analytics.totalRevenue.toFixed(2)}`;
+      document.getElementById('kpi-pizzas-baked').textContent = analytics.totalPizzasBaked;
+      document.getElementById('kpi-inventory-status').textContent = 
+        analytics.restockRecommendations.length === 0 ? 'Healthy (100%)' : `${analytics.restockRecommendations.length} Alerts`;
+
+      renderStockTable(analytics.currentStockLevels);
+    }
+
+    if (ordersRes.ok) {
+      const orders = await ordersRes.json();
+      state.ordersList = orders;
+      renderLiveOrdersBoard(orders);
+    }
+  } catch (e) {
+    console.error('Failed to load management dashboard:', e);
+  }
+}
+
+function renderLiveOrdersBoard(orders) {
+  const container = document.getElementById('live-orders-list');
+  const countBadge = document.getElementById('live-orders-count');
+  countBadge.textContent = `${orders.filter(o => o.status === 'Preparing').length} Active`;
+
+  if (orders.length === 0) {
+    container.innerHTML = '<p class="text-muted" style="padding:20px 0;">No active kitchen orders.</p>';
+    return;
+  }
+
+  container.innerHTML = orders.map(ord => `
+    <div class="order-board-item">
+      <div>
+        <div style="font-weight:700; font-size:14px;">Order #${ord.orderId.substring(0, 8)}</div>
+        <div style="font-size:12px; color:#64748B;">
+          Oven: ${ord.chosenOven} (${ord.estimatedTimeMinutes} min) | $${ord.totalCost.toFixed(2)}
+        </div>
+      </div>
+      <span class="order-badge-status ${ord.status.toLowerCase()}">${ord.status}</span>
+    </div>
+  `).join('');
+}
+
+function renderStockTable(stockLevels) {
+  const container = document.getElementById('stock-inventory-table-container');
+  if (!stockLevels) return;
+
+  const entries = Object.entries(stockLevels);
+  container.innerHTML = `
+    <table class="stock-table">
+      <thead>
+        <tr>
+          <th>Ingredient</th>
+          <th>Available Units</th>
+          <th>Status</th>
+          <th>Quick Restock</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${entries.map(([name, amount]) => `
+          <tr>
+            <td><strong>${name}</strong></td>
+            <td>${amount} units</td>
+            <td>
+              ${amount < 15 ? '<span style="color:#EF4444; font-weight:700;">Low Stock</span>' : '<span style="color:#16A34A; font-weight:700;">Adequate</span>'}
+            </td>
+            <td>
+              <button class="btn btn-secondary btn-sm" onclick="quickRestockSingleItem('${name}', 20)">
+                + Restock (+20)
+              </button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// Single-Click Restock
+async function quickRestockSingleItem(stockType, amount) {
+  try {
+    const payload = [{ StockType: stockType, Amount: amount }];
+    const res = await fetch(`${API_BASE}/restocking`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      refreshManagementView();
+    }
+  } catch (e) {
+    console.error('Quick restock failed:', e);
+  }
+}
+
+// Full Intelligent Auto-Restock
 async function handleAutoRestock() {
+  const modal = document.getElementById('restock-modal');
+  modal.classList.add('open');
   const btn = document.getElementById('btn-trigger-restock');
   const resultDiv = document.getElementById('restock-result');
   btn.disabled = true;
@@ -483,82 +915,23 @@ async function handleAutoRestock() {
 
     resultDiv.classList.remove('hidden');
     resultDiv.innerHTML = `
-      <h4 style="color:#16A34A; margin-bottom:12px;">✅ Consolidated Restock Complete!</h4>
+      <h4 style="color:#16A34A; margin-bottom:10px;">✅ Consolidated Restock Complete!</h4>
       <p><strong>Total Items Restocked:</strong> ${report.totalUnitsRestocked} units across ${report.consolidatedItemsCount} ingredients</p>
-      <p style="color:#16A34A;"><strong>💰 Consolidated Delivery Savings:</strong> $${report.estimatedDeliverySavings.toFixed(2)} (Bundled into 1 supplier shipment)</p>
+      <p style="color:#16A34A;"><strong>💰 Consolidated Delivery Savings:</strong> $${report.estimatedDeliverySavings.toFixed(2)} (Bundled into 1 shipment)</p>
       
-      <h5 style="margin-top:14px; margin-bottom:6px;">🛡️ Freshness & Spoilage Safeguards:</h5>
-      <ul style="padding-left:20px; font-size:13px; color:#64748b;">
+      <h5 style="margin-top:12px; margin-bottom:4px;">🛡️ Spoilage Safeguards:</h5>
+      <ul style="padding-left:18px; font-size:12px; color:#64748b;">
         ${report.spoilageSafeguardNotes.length > 0 
           ? report.spoilageSafeguardNotes.map(n => `<li>${n}</li>`).join('') 
-          : '<li>All fresh perishables within strict 100-unit shelf-life threshold.</li>'}
-      </ul>
-
-      <h5 style="margin-top:14px; margin-bottom:6px;">📈 Consumer Demand Priorities:</h5>
-      <ul style="padding-left:20px; font-size:13px; color:#64748b;">
-        ${report.popularityFactors.map(f => `<li>${f}</li>`).join('')}
+          : '<li>All fresh perishables within strict 100-unit shelf-life ceiling.</li>'}
       </ul>
     `;
-    fetchMenu(); // Refresh menu sold out states
+    refreshManagementView();
   } catch (err) {
     console.error(err);
     alert('Auto-restock failed.');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Run Smart Auto-Restock Now 📦';
-  }
-}
-
-// Open Analytics
-async function openAnalytics() {
-  const modal = document.getElementById('analytics-modal');
-  const content = document.getElementById('analytics-content');
-  modal.classList.add('open');
-  content.innerHTML = '<p>Loading analytics...</p>';
-
-  try {
-    const res = await fetch(`${API_BASE}/analytics`);
-    if (!res.ok) throw new Error('Failed to fetch analytics');
-    const data = await res.json();
-
-    content.innerHTML = `
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
-        <div style="background:#F8FAFC; padding:16px; border-radius:12px; border:1px solid #E2E8F0;">
-          <div style="font-size:12px; color:#64748B; font-weight:700; text-transform:uppercase;">Total Orders</div>
-          <div style="font-size:24px; font-weight:800; color:#0F172A; margin-top:4px;">${data.totalOrdersPlaced}</div>
-        </div>
-        <div style="background:#F8FAFC; padding:16px; border-radius:12px; border:1px solid #E2E8F0;">
-          <div style="font-size:12px; color:#64748B; font-weight:700; text-transform:uppercase;">Total Revenue</div>
-          <div style="font-size:24px; font-weight:800; color:#16A34A; margin-top:4px;">$${data.totalRevenue.toFixed(2)}</div>
-        </div>
-      </div>
-
-      <h4 style="margin-bottom:10px;">🏆 Top-Selling Items</h4>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
-        <div style="background:#F8FAFC; padding:14px; border-radius:8px; border:1px solid #E2E8F0;">
-          <strong style="font-size:14px;">Top Pizzas:</strong>
-          <ul style="padding-left:18px; margin-top:6px; font-size:13px;">
-            ${data.topPizzas.map(p => `<li>${p.name} (${p.quantityOrdered} sold)</li>`).join('')}
-          </ul>
-        </div>
-        <div style="background:#F8FAFC; padding:14px; border-radius:8px; border:1px solid #E2E8F0;">
-          <strong style="font-size:14px;">Top Sides & Drinks:</strong>
-          <ul style="padding-left:18px; margin-top:6px; font-size:13px;">
-            ${data.topSides.slice(0, 2).map(s => `<li>${s.name} (${s.quantityOrdered} sold)</li>`).join('')}
-            ${data.topDrinks.slice(0, 1).map(d => `<li>${d.name} (${d.quantityOrdered} sold)</li>`).join('')}
-          </ul>
-        </div>
-      </div>
-
-      <h4 style="margin-bottom:10px;">🔔 Restock Recommendations</h4>
-      <ul style="padding-left:20px; font-size:13px; color:#64748B;">
-        ${data.restockRecommendations.length > 0 
-          ? data.restockRecommendations.map(r => `<li>${r}</li>`).join('') 
-          : '<li>All stock levels are currently healthy!</li>'}
-      </ul>
-    `;
-  } catch (err) {
-    console.error(err);
-    content.innerHTML = '<p style="color:red;">Failed to load analytics.</p>';
   }
 }

@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pizza Place - Artisanal Automated Pizza, Combos & Sides</title>
-  <meta name="description" content="Welcome to Pizza Place. Automated artisanal pizzas, crispy fries, cold beverages, and 15% discount combo deals with smart oven routing.">
+  <title>Pizza Place - Artisanal Automated Pizzeria</title>
+  <meta name="description" content="Artisanal automated pizzeria with smart oven baking, custom toppings, 15% discount combo deals, and live kitchen management.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Header / Navigation -->
+  <!-- Top Global Header -->
   <header class="app-header">
     <div class="header-container">
       <div class="brand">
@@ -21,13 +21,25 @@
           <span class="brand-tagline">Automated Smart Oven Kitchen</span>
         </div>
       </div>
+
+      <!-- Order Type Selector (Dine-In / Takeout / Delivery) -->
+      <div id="order-type-selector" class="order-type-tabs">
+        <button class="type-tab active" data-type="takeout">📦 Takeout</button>
+        <button class="type-tab" data-type="dinein">🍽️ Dine-In (Table #)</button>
+        <button class="type-tab" data-type="delivery">🛵 Delivery</button>
+      </div>
+
       <div class="header-actions">
-        <button id="btn-open-analytics" class="btn btn-secondary btn-icon-text">
-          <span>📊</span> Kitchen Analytics
+        <!-- View Mode Switcher Toggle (Guest View <-> Management View) -->
+        <button id="btn-toggle-view-mode" class="btn btn-mode-toggle" title="Switch between Customer View and Kitchen Management">
+          <span id="view-mode-icon">🛠️</span>
+          <span id="view-mode-text">Management View</span>
         </button>
-        <button id="btn-open-restock" class="btn btn-secondary btn-icon-text">
-          <span>📦</span> Auto-Restock
+
+        <button id="btn-open-orders-history" class="btn btn-secondary btn-icon-text">
+          <span>📋</span> My Orders
         </button>
+
         <button id="btn-open-cart" class="btn btn-primary btn-cart">
           <span>🛒</span> Cart
           <span id="cart-badge" class="badge">0</span>
@@ -36,78 +48,219 @@
     </div>
   </header>
 
-  <!-- Hero Promotional Banner -->
-  <section class="hero-banner">
-    <div class="hero-content">
-      <div class="hero-badge">⚡ SPECIAL PROMOTION</div>
-      <h2 class="hero-heading">Save 15% on All Pizza Combos</h2>
-      <p class="hero-subtext">Bundle any Pizza + Cold Beverage + Crispy Fries for an instant 15% discount, baked with our intelligent multi-oven system.</p>
+  <!-- ========================================== -->
+  <!-- 1. GUEST / CUSTOMER VIEW CONTAINER         -->
+  <!-- ========================================== -->
+  <div id="guest-view-container">
+    <!-- Hero Banner with 15% Combo Savings -->
+    <section class="hero-banner">
+      <div class="hero-content">
+        <div class="hero-badge">⚡ SPECIAL OFFER</div>
+        <h2 class="hero-heading">Save 15% on All Pizza Combos</h2>
+        <p class="hero-subtext">Bundle any Pizza + Cold Beverage + Crispy Fries for an instant 15% discount, baked with our intelligent multi-oven system.</p>
+        
+        <!-- Search & Filter Controls -->
+        <div class="search-filter-wrapper">
+          <div class="search-input-box">
+            <span>🔍</span>
+            <input type="text" id="search-input" placeholder="Search pizzas, combos, fries, drinks..." autocomplete="off">
+          </div>
+          <div class="dietary-tags" id="dietary-tags">
+            <button class="tag-btn active" data-filter="all">All Items</button>
+            <button class="tag-btn" data-filter="combos">🔥 Combos (-15%)</button>
+            <button class="tag-btn" data-filter="vegetarian">🌱 Vegetarian</button>
+            <button class="tag-btn" data-filter="meat">🥩 Meat Lovers</button>
+            <button class="tag-btn" data-filter="spicy">🌶️ Spicy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Customer Menu Content -->
+    <main class="menu-container">
+      <!-- Category Nav -->
+      <nav class="category-nav">
+        <button class="nav-tab active" data-target="section-combos">🔥 Featured Combos (-15%)</button>
+        <button class="nav-tab" data-target="section-pizzas">🍕 Artisanal Pizzas</button>
+        <button class="nav-tab" data-target="section-drinks">🥤 Drinks</button>
+        <button class="nav-tab" data-target="section-sides">🍟 Fries & Sides</button>
+      </nav>
+
+      <!-- SECTION 1: PREMADE COMBOS -->
+      <section id="section-combos" class="menu-section">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">Chef's Recommended Combos</h3>
+            <p class="section-subtitle">Pre-assembled full meals with guaranteed 15% savings</p>
+          </div>
+          <span class="combo-savings-pill">Save 15% Automatically</span>
+        </div>
+        <div id="combos-grid" class="cards-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- SECTION 2: PIZZAS (WITH CUSTOMIZE BUTTON!) -->
+      <section id="section-pizzas" class="menu-section">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">Artisanal Pizzas</h3>
+            <p id="pizza-menu-title" class="section-subtitle">Freshly baked upon order</p>
+          </div>
+        </div>
+        <div id="pizzas-grid" class="cards-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- SECTION 3: DRINKS -->
+      <section id="section-drinks" class="menu-section">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">Refreshing Beverages</h3>
+            <p class="section-subtitle">Chilled sodas, sparkling waters, and artisanal iced teas</p>
+          </div>
+        </div>
+        <div id="drinks-grid" class="cards-grid-small">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- SECTION 4: FRIES & SIDES -->
+      <section id="section-sides" class="menu-section">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">Crispy Fries & Warm Sides</h3>
+            <p class="section-subtitle">Hot golden fries, garlic bread, and cheese sticks</p>
+          </div>
+        </div>
+        <div id="sides-grid" class="cards-grid-small">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. MANAGEMENT VIEW CONTAINER               -->
+  <!-- ========================================== -->
+  <div id="management-view-container" class="management-container hidden">
+    <div class="management-header-banner">
+      <div>
+        <h2>🛠️ Kitchen & Warehouse Management</h2>
+        <p>Real-time order board, ingredient stock management with single-click restock, and auto-replenishment.</p>
+      </div>
+      <div class="management-top-actions">
+        <button id="btn-mgr-run-autorestock" class="btn btn-primary">
+          <span>📦</span> Run Smart Auto-Restock
+        </button>
+        <button id="btn-mgr-refresh-analytics" class="btn btn-secondary">
+          <span>🔄</span> Refresh Stats
+        </button>
+      </div>
     </div>
-  </section>
 
-  <!-- Main Menu Container -->
-  <main class="menu-container">
-    <!-- Category Tabs -->
-    <nav class="category-nav">
-      <button class="nav-tab active" data-target="section-combos">🔥 Featured Combos (-15%)</button>
-      <button class="nav-tab" data-target="section-pizzas">🍕 Pizzas</button>
-      <button class="nav-tab" data-target="section-drinks">🥤 Drinks</button>
-      <button class="nav-tab" data-target="section-sides">🍟 Fries & Sides</button>
-    </nav>
+    <!-- Management KPI Stats Row -->
+    <div class="stats-kpi-grid" id="mgr-kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Orders Placed</span>
+        <span class="kpi-value" id="kpi-total-orders">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Revenue</span>
+        <span class="kpi-value accent" id="kpi-total-revenue">$0.00</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pizzas Baked</span>
+        <span class="kpi-value" id="kpi-pizzas-baked">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Inventory Health</span>
+        <span class="kpi-value" id="kpi-inventory-status">Healthy</span>
+      </div>
+    </div>
 
-    <!-- SECTION 1: PREMADE COMBOS (AT THE TOP!) -->
-    <section id="section-combos" class="menu-section">
-      <div class="section-header">
-        <div>
-          <h3 class="section-title">Chef's Recommended Combos</h3>
-          <p class="section-subtitle">Pre-assembled meals with guaranteed 15% savings</p>
+    <!-- Management Main Grid: Live Orders Board + Warehouse Stock Table -->
+    <div class="management-split-layout">
+      <!-- Live Orders Column -->
+      <div class="management-panel">
+        <div class="panel-header">
+          <h3>📋 Live Kitchen Orders</h3>
+          <span class="badge" id="live-orders-count">0 Active</span>
         </div>
-        <span class="combo-savings-pill">Save 15% Automatically</span>
-      </div>
-      <div id="combos-grid" class="cards-grid">
-        <!-- Rendered dynamically via JS -->
-      </div>
-    </section>
-
-    <!-- SECTION 2: PIZZAS -->
-    <section id="section-pizzas" class="menu-section">
-      <div class="section-header">
-        <div>
-          <h3 class="section-title">Artisanal Pizzas</h3>
-          <p id="pizza-menu-title" class="section-subtitle">Freshly baked upon order</p>
-        </div>
-      </div>
-      <div id="pizzas-grid" class="cards-grid">
-        <!-- Rendered dynamically via JS -->
-      </div>
-    </section>
-
-    <!-- SECTION 3: DRINKS -->
-    <section id="section-drinks" class="menu-section">
-      <div class="section-header">
-        <div>
-          <h3 class="section-title">Refreshing Beverages</h3>
-          <p class="section-subtitle">Chilled sodas, sparkling water, and craft teas</p>
+        <div id="live-orders-list" class="orders-board-list">
+          <!-- Live orders rendered here -->
         </div>
       </div>
-      <div id="drinks-grid" class="cards-grid-small">
-        <!-- Rendered dynamically via JS -->
-      </div>
-    </section>
 
-    <!-- SECTION 4: FRIES & SIDES -->
-    <section id="section-sides" class="menu-section">
-      <div class="section-header">
-        <div>
-          <h3 class="section-title">Crispy Fries & Sides</h3>
-          <p class="section-subtitle">Hot golden sides to complete your meal</p>
+      <!-- Warehouse Inventory Stock Column with Single-Click Restock -->
+      <div class="management-panel">
+        <div class="panel-header">
+          <h3>📦 Warehouse Inventory & Ingredients</h3>
+          <span class="panel-subtitle">Click '+ Restock' to replenish 20 units</span>
+        </div>
+        <div id="stock-inventory-table-container" class="stock-table-wrap">
+          <!-- Stock table rendered here -->
         </div>
       </div>
-      <div id="sides-grid" class="cards-grid-small">
-        <!-- Rendered dynamically via JS -->
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 3. MODALS & SLIDE-OVER DRAWERS             -->
+  <!-- ========================================== -->
+
+  <!-- Pizza Customizer Modal (Add / Remove Ingredients & Extra Toppings) -->
+  <div id="customizer-modal" class="modal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="cust-pizza-title">Customize Pizza</h3>
+          <p id="cust-pizza-subtitle" class="modal-desc">Adjust crust, remove ingredients, or add extra toppings</p>
+        </div>
+        <button class="btn-close" id="btn-close-customizer">&times;</button>
       </div>
-    </section>
-  </main>
+      <div class="modal-body">
+        <!-- Crust Selector Dropdown -->
+        <div class="form-group">
+          <label class="form-label"><strong>1. Select Crust Type</strong></label>
+          <select id="cust-crust-select" class="form-select">
+            <option value="Standard Dough (Traditional)">Standard Dough (Traditional)</option>
+            <option value="Fermented Sourdough Crust (+$1.50)">Fermented Sourdough Crust (+$1.50)</option>
+            <option value="Crispy Thin Artisan Crust (+$1.00)">Crispy Thin Artisan Crust (+$1.00)</option>
+            <option value="Gluten-Free Cauliflower Crust (+$2.50)">Gluten-Free Cauliflower Crust (+$2.50)</option>
+          </select>
+        </div>
+
+        <!-- Remove Unwanted Ingredients -->
+        <div class="form-group">
+          <label class="form-label"><strong>2. Remove Standard Ingredients (Optional)</strong></label>
+          <div class="checkbox-grid" id="cust-remove-ingredients-grid">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Add Extra Toppings Dropdowns/Checkboxes -->
+        <div class="form-group">
+          <label class="form-label"><strong>3. Add Extra Toppings & Cheeses</strong></label>
+          <div class="extra-toppings-grid" id="cust-extra-toppings-grid">
+            <!-- Populated via JS with price add-ons -->
+          </div>
+        </div>
+
+        <!-- Customizer Summary & Add to Cart -->
+        <div class="customizer-footer-box">
+          <div>
+            <span class="stat-label">Customized Pizza Price</span>
+            <div class="price-current accent" id="cust-total-price">$0.00</div>
+          </div>
+          <button id="btn-add-customized-to-cart" class="btn btn-primary btn-lg">
+            Add Customized Pizza to Cart 🛒
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Slide-Over Cart Drawer -->
   <div id="cart-drawer" class="cart-drawer">
@@ -136,6 +289,20 @@
         <button id="btn-checkout" class="btn btn-primary btn-block btn-lg" disabled>
           Place Order & Bake 🚀
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order History Drawer (My Orders) -->
+  <div id="orders-history-drawer" class="cart-drawer">
+    <div class="cart-overlay" id="orders-history-overlay"></div>
+    <div class="cart-panel">
+      <div class="cart-header">
+        <h3>My Past Orders</h3>
+        <button id="btn-close-orders-history" class="btn-close">&times;</button>
+      </div>
+      <div id="orders-history-list" class="cart-items-container">
+        <!-- Past orders rendered here -->
       </div>
     </div>
   </div>
@@ -170,15 +337,15 @@
         <div id="ready-notification" class="ready-banner hidden">
           <span class="ready-icon">🎉</span>
           <div>
-            <strong>Your Order is Ready for Pickup!</strong>
-            <p>Hot, fresh, and perfectly baked.</p>
+            <strong>Your Order is Ready!</strong>
+            <p>Hot, fresh, and baked to perfection.</p>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Auto-Restock & Spoilage Protection Modal -->
+  <!-- Smart Auto-Restock Modal / Confirmation -->
   <div id="restock-modal" class="modal">
     <div class="modal-content modal-lg">
       <div class="modal-header">
@@ -187,7 +354,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-desc">
-          Automated multi-item replenishment based on <strong>consumer order habits</strong>, with strict <strong>spoilage shelf-life limits</strong> and <strong>consolidated supplier shipping discounts</strong>.
+          Automated multi-item replenishment based on <strong>consumer order habits</strong>, with strict <strong>spoilage shelf-life limits (100 units cap)</strong> and <strong>consolidated supplier shipping savings</strong>.
         </p>
         
         <button id="btn-trigger-restock" class="btn btn-primary btn-block">
@@ -197,19 +364,6 @@
         <div id="restock-result" class="restock-report hidden">
           <!-- Report populated via JS -->
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Kitchen Analytics Modal -->
-  <div id="analytics-modal" class="modal">
-    <div class="modal-content modal-lg">
-      <div class="modal-header">
-        <h3>Kitchen & Business Analytics</h3>
-        <button class="btn-close" id="btn-close-analytics">&times;</button>
-      </div>
-      <div class="modal-body" id="analytics-content">
-        <!-- Analytics content rendered here -->
       </div>
     </div>
   </div>
