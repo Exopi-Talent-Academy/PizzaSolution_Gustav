@@ -25,18 +25,11 @@ public class StockService(IStockRepository stockRepository) : IStockService
     public async Task<ComparableList<StockDto>> GetStock(PizzaOrder order, ComparableList<PizzaRecipeDto> recipeDtos)
     {
         var requiredStock = CalculateRequiredStock(order, recipeDtos);
-        var takenStock = new ComparableList<StockDto>();
+        var itemsToTake = requiredStock
+            .Where(x => x.Value > 0)
+            .Select(x => new StockDto(x.Key, x.Value));
 
-        foreach (var (stockType, requiredAmount) in requiredStock)
-        {
-            if (requiredAmount > 0)
-            {
-                var taken = await stockRepository.TakeStock(stockType, requiredAmount);
-                takenStock.Add(taken);
-            }
-        }
-
-        return takenStock;
+        return await stockRepository.TakeStockBatch(itemsToTake);
     }
 
     private static Dictionary<StockType, int> CalculateRequiredStock(PizzaOrder order, ComparableList<PizzaRecipeDto> recipeDtos)

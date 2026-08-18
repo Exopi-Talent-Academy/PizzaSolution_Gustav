@@ -30,6 +30,8 @@ public class StockRepository : IStockRepository
 
             var command = connection.CreateCommand();
             command.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous = NORMAL;
                 CREATE TABLE IF NOT EXISTS Stocks (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     StockType TEXT UNIQUE NOT NULL,
@@ -177,6 +179,64 @@ public class StockRepository : IStockRepository
 
             transaction.Commit();
             return new StockDto(stockType, amount, 0);
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
+    public async Task<ComparableList<StockDto>> TakeStockBatch(IEnumerable<StockDto> items)
+    {
+        var itemList = items.ToList();
+        if (itemList.Count == 0)
+            return [];
+
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var transaction = connection.BeginTransaction();
+        try
+        {
+            var result = new ComparableList<StockDto>();
+
+            foreach (var item in itemList)
+            {
+                if (item.Amount <= 0) continue;
+
+                var selectCmd = connection.CreateCommand();
+                selectCmd.Transaction = transaction;
+                selectCmd.CommandText = "SELECT Id, Amount FROM Stocks WHERE StockType = @StockType;";
+                selectCmd.Parameters.AddWithValue("@StockType", item.StockType.ToString());
+
+                long id;
+                int currentAmount;
+
+                using (var reader = await selectCmd.ExecuteReaderAsync())
+                {
+                    if (!await reader.ReadAsync())
+                        throw new PizzaException($"Not enough stock for {item.StockType}.");
+
+                    id = reader.GetInt64(0);
+                    currentAmount = reader.GetInt32(1);
+                }
+
+                if (currentAmount < item.Amount)
+                    throw new PizzaException($"Not enough stock for {item.StockType}. Available: {currentAmount}, requested: {item.Amount}.");
+
+                var updateCmd = connection.CreateCommand();
+                updateCmd.Transaction = transaction;
+                updateCmd.CommandText = "UPDATE Stocks SET Amount = @Amount WHERE Id = @Id;";
+                updateCmd.Parameters.AddWithValue("@Amount", currentAmount - item.Amount);
+                updateCmd.Parameters.AddWithValue("@Id", id);
+                await updateCmd.ExecuteNonQueryAsync();
+
+                result.Add(new StockDto(item.StockType, item.Amount, 0));
+            }
+
+            transaction.Commit();
+            return result;
         }
         catch
         {

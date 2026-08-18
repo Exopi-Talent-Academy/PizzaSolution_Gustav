@@ -54,4 +54,17 @@ public class FakeStockRepository : FakeDatabase<StockDto>, IStockRepository
             return Task.FromResult(stock with { Amount = amount, Id = 0 });
         }
     }
+
+    public Task<ComparableList<StockDto>> TakeStockBatch(IEnumerable<StockDto> items)
+    {
+        lock (_lock)
+        {
+            var result = new ComparableList<StockDto>();
+            foreach (var item in items)
+            {
+                result.Add(TakeStock(item.StockType, item.Amount).GetAwaiter().GetResult());
+            }
+            return Task.FromResult(result);
+        }
+    }
 }

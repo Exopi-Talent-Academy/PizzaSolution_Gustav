@@ -33,6 +33,8 @@ public class OrderRepository : IOrderRepository
 
             var command = connection.CreateCommand();
             command.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous = NORMAL;
                 CREATE TABLE IF NOT EXISTS Orders (
                     OrderId TEXT PRIMARY KEY,
                     Status TEXT NOT NULL,

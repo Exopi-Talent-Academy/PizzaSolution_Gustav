@@ -11,11 +11,36 @@ const state = {
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
+  loadCartFromStorage();
   setupNavigation();
   setupCartDrawer();
   setupModals();
   fetchMenu();
 });
+
+window.addEventListener('beforeunload', () => {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+});
+
+function loadCartFromStorage() {
+  try {
+    const saved = localStorage.getItem('pizzaplace_cart');
+    if (saved) {
+      state.cart = JSON.parse(saved) || [];
+      updateCartUI();
+    }
+  } catch (e) {
+    console.error('Failed to load cart from localStorage:', e);
+  }
+}
+
+function saveCartToStorage() {
+  try {
+    localStorage.setItem('pizzaplace_cart', JSON.stringify(state.cart));
+  } catch (e) {
+    console.error('Failed to save cart to localStorage:', e);
+  }
+}
 
 // Category Navigation
 function setupNavigation() {
@@ -303,6 +328,8 @@ function updateCartUI() {
   } else {
     discountBanner.classList.add('hidden');
   }
+
+  saveCartToStorage();
 }
 
 // Drawer & Modal Controls

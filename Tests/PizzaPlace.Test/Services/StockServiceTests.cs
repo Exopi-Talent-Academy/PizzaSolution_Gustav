@@ -82,12 +82,11 @@ public class StockServiceTests
 
         var takenDough = new StockDto(StockType.Dough, 2);
         var takenTomatoes = new StockDto(StockType.Tomatoes, 6);
+        ComparableList<StockDto> expected = [takenDough, takenTomatoes];
 
         var stockRepository = new Mock<IStockRepository>(MockBehavior.Strict);
-        stockRepository.Setup(x => x.TakeStock(StockType.Dough, 2))
-            .ReturnsAsync(takenDough);
-        stockRepository.Setup(x => x.TakeStock(StockType.Tomatoes, 6))
-            .ReturnsAsync(takenTomatoes);
+        stockRepository.Setup(x => x.TakeStockBatch(It.IsAny<IEnumerable<StockDto>>()))
+            .ReturnsAsync(expected);
 
         var service = GetService(stockRepository);
 
@@ -95,7 +94,6 @@ public class StockServiceTests
         var actual = await service.GetStock(order, recipes);
 
         // Assert
-        ComparableList<StockDto> expected = [takenDough, takenTomatoes];
         Assert.AreEqual(expected, actual);
         stockRepository.VerifyAll();
     }

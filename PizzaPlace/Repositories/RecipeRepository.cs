@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public class RecipeRepository : IRecipeRepository
 {
     private readonly string _connectionString;
     private static readonly object _lock = new();
+    private readonly ConcurrentDictionary<PizzaRecipeType, PizzaRecipeDto> _recipeCache = new();
 
     [ActivatorUtilitiesConstructor]
     public RecipeRepository(IConfiguration configuration) : this(configuration.GetConnectionString("DefaultConnection") ?? "Data Source=pizzaplace.db")
@@ -31,6 +33,8 @@ public class RecipeRepository : IRecipeRepository
 
             var command = connection.CreateCommand();
             command.CommandText = """
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous = NORMAL;
                 CREATE TABLE IF NOT EXISTS Recipes (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     RecipeType TEXT UNIQUE NOT NULL,
@@ -66,11 +70,15 @@ public class RecipeRepository : IRecipeRepository
         insertCmd.Parameters.AddWithValue("@IngredientsJson", JsonSerializer.Serialize(recipe.Ingredients));
 
         var id = (long)(await insertCmd.ExecuteScalarAsync())!;
+        _recipeCache[recipe.RecipeType] = recipe with { Id = id };
         return id;
     }
 
     public async Task<PizzaRecipeDto> GetRecipe(PizzaRecipeType recipeType)
     {
+        if (_recipeCache.TryGetValue(recipeType, out var cached))
+            return cached;
+
         using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
 
@@ -87,7 +95,9 @@ public class RecipeRepository : IRecipeRepository
         var ingredientsJson = reader.GetString(2);
         var ingredients = JsonSerializer.Deserialize<ComparableList<StockDto>>(ingredientsJson) ?? [];
 
-        return new PizzaRecipeDto(recipeType, ingredients, cookingTime, id);
+        var recipe = new PizzaRecipeDto(recipeType, ingredients, cookingTime, id);
+        _recipeCache[recipeType] = recipe;
+        return recipe;
     }
 
     public async Task UpdateRecipe(PizzaRecipeDto recipe)
@@ -114,6 +124,7 @@ public class RecipeRepository : IRecipeRepository
         updateCmd.Parameters.AddWithValue("@RecipeType", recipe.RecipeType.ToString());
 
         await updateCmd.ExecuteNonQueryAsync();
+        _recipeCache[recipe.RecipeType] = recipe;
     }
 
     public async Task AddStandardRecipes()

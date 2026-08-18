@@ -93,4 +93,44 @@ public class SqliteStockRepositoryTests
 
         Assert.IsTrue(File.Exists(localDbPath));
     }
+
+    [TestMethod]
+    public async Task TakeStockBatch_WhenSufficient_TakesAllStockAtomically()
+    {
+        // Arrange
+        await _repository.AddToStock(new StockDto(StockType.Dough, 20));
+        await _repository.AddToStock(new StockDto(StockType.Tomatoes, 30));
+
+        // Act
+        var taken = await _repository.TakeStockBatch([
+            new StockDto(StockType.Dough, 5),
+            new StockDto(StockType.Tomatoes, 10)
+        ]);
+
+        var remainingDough = await _repository.GetStock(StockType.Dough);
+        var remainingTomatoes = await _repository.GetStock(StockType.Tomatoes);
+
+        // Assert
+        Assert.AreEqual(2, taken.Count);
+        Assert.AreEqual(15, remainingDough.Amount);
+        Assert.AreEqual(20, remainingTomatoes.Amount);
+    }
+
+    [TestMethod]
+    public async Task TakeStockBatch_WhenOneIngredientFails_RollsBackEntireBatch()
+    {
+        // Arrange
+        await _repository.AddToStock(new StockDto(StockType.Dough, 20));
+        await _repository.AddToStock(new StockDto(StockType.Bacon, 2)); // Insufficient
+
+        // Act & Assert
+        await Assert.ThrowsExceptionAsync<PizzaException>(() => _repository.TakeStockBatch([
+            new StockDto(StockType.Dough, 10),
+            new StockDto(StockType.Bacon, 5) // Exceeds 2
+        ]));
+
+        // Verify Dough was NOT deducted because transaction rolled back atomically!
+        var doughStock = await _repository.GetStock(StockType.Dough);
+        Assert.AreEqual(20, doughStock.Amount, "Dough should remain 20 due to atomic transaction rollback.");
+    }
 }
