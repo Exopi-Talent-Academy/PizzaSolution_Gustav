@@ -419,6 +419,20 @@ function updateCustomizerPrice() {
   document.getElementById('cust-total-price').textContent = `$${total.toFixed(2)}`;
 }
 
+function showToast(message) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span>🍕</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 3000);
+}
+
 document.getElementById('btn-add-customized-to-cart').addEventListener('click', () => {
   const p = state.currentCustomizingPizza;
   const extrasCost = p.addedExtras.reduce((sum, e) => sum + e.price, 0);
@@ -448,7 +462,7 @@ document.getElementById('btn-add-customized-to-cart').addEventListener('click', 
 
   document.getElementById('customizer-modal').classList.remove('open');
   updateCartUI();
-  openCart();
+  showToast(`Added Customized ${p.description} to your order!`);
 });
 
 document.getElementById('btn-close-customizer').addEventListener('click', () => {
@@ -476,7 +490,7 @@ function addComboToCart(comboId) {
     });
   }
   updateCartUI();
-  openCart();
+  showToast(`Added ${combo.title} (-15%) to your cart!`);
 }
 
 function addPizzaToCart(pizzaType, title, price) {
@@ -494,7 +508,7 @@ function addPizzaToCart(pizzaType, title, price) {
     });
   }
   updateCartUI();
-  openCart();
+  showToast(`Added ${title} to your cart!`);
 }
 
 function addDrinkToCart(drinkType, title, price) {
@@ -512,7 +526,7 @@ function addDrinkToCart(drinkType, title, price) {
     });
   }
   updateCartUI();
-  openCart();
+  showToast(`Added ${title} to your cart!`);
 }
 
 function addSideToCart(sideType, title, price) {
@@ -530,7 +544,7 @@ function addSideToCart(sideType, title, price) {
     });
   }
   updateCartUI();
-  openCart();
+  showToast(`Added ${title} to your cart!`);
 }
 
 function changeItemQty(id, delta) {
@@ -548,6 +562,14 @@ function updateCartUI() {
   const totalCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
   document.getElementById('cart-badge').textContent = totalCount;
 
+  const bottomCartCount = document.getElementById('bottom-cart-count');
+  if (bottomCartCount) bottomCartCount.textContent = `${totalCount} item${totalCount === 1 ? '' : 's'}`;
+
+  const floatingBar = document.getElementById('floating-bottom-bar');
+  const floatingBadge = document.getElementById('floating-badge');
+  const floatingTotal = document.getElementById('floating-total');
+  const floatingTag = document.getElementById('floating-discount-tag');
+
   const container = document.getElementById('cart-items');
   const checkoutBtn = document.getElementById('btn-checkout');
 
@@ -557,6 +579,7 @@ function updateCartUI() {
     document.getElementById('cart-subtotal').textContent = '$0.00';
     document.getElementById('cart-total').textContent = '$0.00';
     document.getElementById('combo-discount-banner').classList.add('hidden');
+    if (floatingBar) floatingBar.classList.add('hidden');
     saveCartToStorage();
     return;
   }
@@ -604,6 +627,16 @@ function updateCartUI() {
     discountBanner.classList.add('hidden');
   }
 
+  if (floatingBar) {
+    floatingBar.classList.remove('hidden');
+    if (floatingBadge) floatingBadge.textContent = `${totalCount} item${totalCount === 1 ? '' : 's'}`;
+    if (floatingTotal) floatingTotal.textContent = `$${finalTotal.toFixed(2)}`;
+    if (floatingTag) {
+      if (extraDiscount > 0) floatingTag.classList.remove('hidden');
+      else floatingTag.classList.add('hidden');
+    }
+  }
+
   saveCartToStorage();
 }
 
@@ -612,6 +645,12 @@ function setupCartDrawer() {
   document.getElementById('btn-close-cart').addEventListener('click', closeCart);
   document.getElementById('cart-overlay').addEventListener('click', closeCart);
   document.getElementById('btn-checkout').addEventListener('click', handleCheckout);
+
+  const bottomOpenBtn = document.getElementById('btn-bottom-open-cart');
+  if (bottomOpenBtn) bottomOpenBtn.addEventListener('click', openCart);
+
+  const floatingBtn = document.getElementById('btn-floating-view-cart');
+  if (floatingBtn) floatingBtn.addEventListener('click', openCart);
 }
 
 function openCart() {
@@ -850,7 +889,8 @@ function renderStockTable(stockLevels) {
   const container = document.getElementById('stock-inventory-table-container');
   if (!stockLevels) return;
 
-  const entries = Object.entries(stockLevels);
+  const excluded = ['Sulphur', 'UnicornDust', 'RayOfSunshine'];
+  const entries = Object.entries(stockLevels).filter(([name]) => !excluded.includes(name));
   container.innerHTML = `
     <table class="stock-table">
       <thead>

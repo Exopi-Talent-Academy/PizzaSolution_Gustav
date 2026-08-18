@@ -73,6 +73,7 @@ app.MapControllers();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<IRecipeRepository>().AddStandardRecipes();
+    await scope.ServiceProvider.GetRequiredService<IStockRepository>().AddStandardStocks();
 }
 
 app.Run();

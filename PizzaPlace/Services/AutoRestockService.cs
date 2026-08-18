@@ -70,6 +70,9 @@ public class AutoRestockService(
 
         foreach (var stockType in allStockTypes)
         {
+            if (stockType is StockType.Sulphur or StockType.UnicornDust or StockType.RayOfSunshine)
+                continue;
+
             var currentStock = await stockRepository.GetStock(stockType);
             var isPerishable = PerishableTypes.Contains(stockType);
             var maxCap = isPerishable ? PerishableMaxCapacity : NonPerishableMaxCapacity;

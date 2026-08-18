@@ -67,4 +67,6 @@ public class FakeStockRepository : FakeDatabase<StockDto>, IStockRepository
             return Task.FromResult(result);
         }
     }
+
+    public Task AddStandardStocks() => Task.CompletedTask;
 }

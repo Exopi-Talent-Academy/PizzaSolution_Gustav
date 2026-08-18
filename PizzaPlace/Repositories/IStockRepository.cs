@@ -10,4 +10,5 @@ public interface IStockRepository
     Task<Dictionary<StockType, int>> GetAllStock();
     Task<StockDto> TakeStock(StockType stockType, int amount);
     Task<ComparableList<StockDto>> TakeStockBatch(IEnumerable<StockDto> items);
+    Task AddStandardStocks();
 }

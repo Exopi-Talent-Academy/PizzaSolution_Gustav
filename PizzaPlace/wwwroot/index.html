@@ -138,8 +138,38 @@
           <!-- Rendered dynamically -->
         </div>
       </section>
+
+      <!-- Bottom Order / Checkout Banner -->
+      <section class="bottom-checkout-section">
+        <div class="bottom-checkout-card">
+          <div>
+            <h3>Ready to enjoy freshly baked pizza?</h3>
+            <p>Review your cart items, customize toppings, or finish your order.</p>
+          </div>
+          <button id="btn-bottom-open-cart" class="btn btn-primary btn-lg">
+            <span>🛒</span> View Cart & Checkout (<span id="bottom-cart-count">0 items</span>)
+          </button>
+        </div>
+      </section>
     </main>
+
+    <!-- Floating Bottom Order Bar -->
+    <div id="floating-bottom-bar" class="floating-bottom-bar hidden">
+      <div class="floating-bottom-inner">
+        <div class="floating-order-summary">
+          <span class="floating-cart-badge" id="floating-badge">0 items</span>
+          <span class="floating-total-price" id="floating-total">$0.00</span>
+          <span id="floating-discount-tag" class="floating-discount-tag hidden">15% Off Applied</span>
+        </div>
+        <button id="btn-floating-view-cart" class="btn btn-primary">
+          <span>🛒</span> View Order & Bake →
+        </button>
+      </div>
+    </div>
   </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
 
   <!-- ========================================== -->
   <!-- 2. MANAGEMENT VIEW CONTAINER               -->

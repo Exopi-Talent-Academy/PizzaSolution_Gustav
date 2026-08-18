@@ -244,4 +244,57 @@ public class StockRepository : IStockRepository
             throw;
         }
     }
+
+    public async Task AddStandardStocks()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var countCmd = connection.CreateCommand();
+        countCmd.CommandText = "SELECT COUNT(1) FROM Stocks;";
+        var count = (long)(await countCmd.ExecuteScalarAsync())!;
+        if (count > 0)
+            return;
+
+        var defaultStocks = new List<StockDto>
+        {
+            // Fresh & Core Ingredients
+            new(StockType.Dough, 60),
+            new(StockType.Tomatoes, 80),
+            new(StockType.GratedCheese, 60),
+            new(StockType.GenericSpices, 50),
+            new(StockType.Bacon, 40),
+            new(StockType.DoubleBacon, 30),
+            new(StockType.BellPeppers, 25),
+            new(StockType.Anchovies, 15),
+            new(StockType.FermentedDough, 20),
+            new(StockType.UngratedCheese, 15),
+            
+            // Beverages
+            new(StockType.Cola, 30),
+            new(StockType.ZeroCola, 30),
+            new(StockType.Lemonade, 25),
+            new(StockType.SparklingWater, 20),
+            new(StockType.IcedTea, 0), // Intentionally 0 to demonstrate live Sold Out status
+
+            // Fries & Warm Sides
+            new(StockType.ClassicFries, 25),
+            new(StockType.CurlyFries, 20),
+            new(StockType.GarlicBread, 20),
+            new(StockType.CheeseSticks, 0), // Intentionally 0 to demonstrate live Sold Out status
+
+            // Specialty / Exotic items
+            new(StockType.RottenTomatoes, 0), // Out of stock
+            new(StockType.UngenericSpices, 0), // Out of stock
+            new(StockType.UnicornDust, 0),
+            new(StockType.RayOfSunshine, 0),
+            new(StockType.Chocolate, 10),
+            new(StockType.Sulphur, 0)
+        };
+
+        foreach (var item in defaultStocks)
+        {
+            await AddToStock(item);
+        }
+    }
 }
