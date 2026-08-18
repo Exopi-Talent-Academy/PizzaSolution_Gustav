@@ -91,4 +91,24 @@ public class SqliteOrderRepositoryTests
         Assert.IsNotNull(retrieved.PreparedPizzas);
         Assert.AreEqual(1, retrieved.PreparedPizzas.Count);
     }
+
+    [TestMethod]
+    public async Task ClearOrders_RemovesAllOrdersFromDatabase()
+    {
+        // Arrange
+        var order1 = new OrderTrackingDto(Guid.NewGuid(), "Preparing", 10.0, 10, "NormalPizzaOven", DateTimeOffset.UtcNow, null, null);
+        var order2 = new OrderTrackingDto(Guid.NewGuid(), "Ready", 20.0, 10, "NormalPizzaOven", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null);
+        await _repository.SaveOrderAsync(order1);
+        await _repository.SaveOrderAsync(order2);
+
+        var beforeClear = await _repository.GetAllOrdersAsync();
+        Assert.AreEqual(2, beforeClear.Count());
+
+        // Act
+        await _repository.ClearOrdersAsync();
+        var afterClear = await _repository.GetAllOrdersAsync();
+
+        // Assert
+        Assert.AreEqual(0, afterClear.Count());
+    }
 }

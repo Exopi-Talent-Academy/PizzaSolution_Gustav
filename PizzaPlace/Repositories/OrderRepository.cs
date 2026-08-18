@@ -130,6 +130,16 @@ public class OrderRepository : IOrderRepository
         return list;
     }
 
+    public async Task ClearOrdersAsync()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM Orders;";
+        await command.ExecuteNonQueryAsync();
+    }
+
     private static OrderTrackingDto MapReaderToOrder(SqliteDataReader reader)
     {
         var orderId = Guid.Parse(reader.GetString(0));

@@ -8,4 +8,5 @@ public interface IOrderRepository
     Task UpdateOrderAsync(OrderTrackingDto order);
     Task<OrderTrackingDto?> GetOrderAsync(Guid orderId);
     Task<IEnumerable<OrderTrackingDto>> GetAllOrdersAsync();
+    Task ClearOrdersAsync();
 }

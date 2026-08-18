@@ -150,18 +150,20 @@ def create_document():
     doc.add_paragraph("• Slide-Over Cart with LocalStorage Persistence: Cart items persist across page refreshes and browser reloads.", style='List Bullet')
     doc.add_paragraph("• Order History Drawer with 1-Click Reorder: View past receipts and reorder favorite meals with a single click.", style='List Bullet')
     doc.add_paragraph("• Kitchen Live Orders Board & Warehouse Inventory Grid: Live order status tracking and real-time inventory level indicators.", style='List Bullet')
+    doc.add_paragraph("• Revenue & Order History Reset Engine: Added single-click '🧹 Reset Orders & Revenue' feature in the Management View with confirmation safety and complete SQLite database cleanup.", style='List Bullet')
+    doc.add_paragraph("• Interactive Warehouse Health & Spoilage Alerts: Clicking the Inventory Health KPI card opens an interactive drawer/modal identifying low-stock ingredients, out-of-stock items, and perishable spoilage safeguards, with single-click restock actions.", style='List Bullet')
 
     # 2.7 Automated Test Suite
     doc.add_heading("2.7 Automated Unit, Integration & Simulation Test Suite", level=2)
     doc.add_paragraph(
-        "Built a comprehensive test suite of 78 automated tests in Tests/PizzaPlace.Test achieving 100% pass rate:"
+        "Built a comprehensive test suite of 79 automated tests in Tests/PizzaPlace.Test achieving 100% pass rate:"
     )
     doc.add_paragraph("• Multi-Day End-to-End Simulation Tests (Simulating full week operations).", style='List Bullet')
     doc.add_paragraph("• Atomic SQLite Transaction Rollback Tests (TakeStockBatch).", style='List Bullet')
     doc.add_paragraph("• Time Boundary Verification Tests for 10-Minute Lunch Grace Buffer.", style='List Bullet')
     doc.add_paragraph("• Smart Oven Dispatcher Volume and Baking Duration Tests.", style='List Bullet')
     doc.add_paragraph("• Spoilage Limit and Consolidated Restock Savings Tests.", style='List Bullet')
-    doc.add_paragraph("• Persistent SQLite OrderRepository and StockRepository CRUD Tests.", style='List Bullet')
+    doc.add_paragraph("• Persistent SQLite OrderRepository, ClearOrdersAsync, and StockRepository CRUD Tests.", style='List Bullet')
 
     doc.add_paragraph()
 
@@ -184,9 +186,11 @@ def create_document():
         ("Combo Deals", "Static baseline combos only", "Intelligent trait-matched combos with live 15% discount"),
         ("Oven Dispatching", "Manual / single oven call", "SmartOvenDispatcher choosing optimal oven for batch size"),
         ("Inventory Restock", "Manual individual restock", "Intelligent AutoRestock with $15/item savings & spoilage cap"),
+        ("Health & Spoilage Alerts", "None", "Interactive Health & Spoilage Modal with 1-click restock actions"),
+        ("Revenue & Order Reset", "None", "Secure 1-click Reset Orders & Revenue with SQLite cleanup"),
         ("Workload Simulation", "None", "1-Day, 3-Day, 7-Day realistic customer habit simulation engine"),
         ("Frontend Web UI", "None (API only)", "Modern SPA with Guest/Management views, customizer modal & cart"),
-        ("Automated Tests", "Basic initial tests", "78 comprehensive Unit, Integration & Simulation tests (100% pass)"),
+        ("Automated Tests", "Basic initial tests", "79 comprehensive Unit, Integration & Simulation tests (100% pass)"),
     ]
 
     tbl = doc.add_table(rows=len(table_data), cols=3)
@@ -244,8 +248,13 @@ def create_document():
     p_cmd.add_run("Open in Browser: http://localhost:9009/ (or http://localhost:5000/)")
 
     output_path = r"C:\Users\Gustav Fausing\Desktop\pizzasolution\PizzaPlace_Project_Architecture_and_Enhancements.docx"
-    doc.save(output_path)
-    print(f"Document successfully created at: {output_path}")
+    try:
+        doc.save(output_path)
+        print(f"Document successfully created at: {output_path}")
+    except PermissionError:
+        alt_path = r"C:\Users\Gustav Fausing\Desktop\pizzasolution\PizzaPlace_Project_Architecture_and_Enhancements_v2.docx"
+        doc.save(alt_path)
+        print(f"Primary file was open in Word. Saved updated copy to: {alt_path}")
 
 if __name__ == "__main__":
     create_document()

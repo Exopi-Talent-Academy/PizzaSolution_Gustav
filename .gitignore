@@ -26,4 +26,7 @@ Thumbs.db
 
 ## Office temporary lock files
 ~$*
+~*.tmp
+*.tmp
+
 

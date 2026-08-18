@@ -1152,3 +1152,105 @@ async function runSimulation(days) {
     showToast(`❌ Simulation failed: ${err.message}`);
   }
 }
+
+// Reset Orders and Revenue Tracking
+async function handleResetOrders() {
+  if (!confirm('Are you sure you want to reset all order history and revenue tracking back to $0.00?')) {
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/analytics/reset`, { method: 'POST' });
+    if (!res.ok) throw new Error('Reset failed');
+
+    await refreshManagementView();
+    showToast('🧹 Order history and revenue tracking have been reset!');
+  } catch (err) {
+    console.error('Reset orders error:', err);
+    showToast(`❌ Failed to reset orders: ${err.message}`);
+  }
+}
+
+// Health & Spoilage Alerts Modal Handlers
+function openHealthAlertsModal() {
+  const modal = document.getElementById('health-alerts-modal');
+  const container = document.getElementById('health-alerts-list');
+  if (!modal || !container) return;
+
+  const stockLevels = state.analytics?.currentStockLevels || {};
+  const excluded = ['Sulphur', 'UnicornDust', 'RayOfSunshine', 'RottenTomatoes', 'Chocolate', 'DoubleBacon', 'TrippleBacon', 'UngenericSpices', 'GenericSpices'];
+  const entries = Object.entries(stockLevels).filter(([name]) => !excluded.includes(name));
+
+  const alerts = [];
+
+  for (const [name, amount] of entries) {
+    if (amount === 0) {
+      alerts.push({
+        type: 'critical',
+        title: `🔴 ${name} is Sold Out (0 units)`,
+        desc: `Pizzas requiring ${name} are currently marked as Sold Out on the customer menu.`,
+        item: name
+      });
+    } else if (amount < 15) {
+      alerts.push({
+        type: 'warning',
+        title: `🟡 ${name} Low Stock Warning (${amount} units remaining)`,
+        desc: `Inventory is below the minimum buffer threshold (15 units). Restock recommended.`,
+        item: name
+      });
+    }
+  }
+
+  // Spoilage protection items
+  const perishableTypes = ['Dough', 'FermentedDough', 'Tomatoes', 'GratedCheese', 'UngratedCheese', 'Bacon', 'BellPeppers', 'Anchovies'];
+  for (const p of perishableTypes) {
+    const amt = stockLevels[p] || 0;
+    if (amt >= 80) {
+      alerts.push({
+        type: 'healthy',
+        title: `🛡️ ${p} Spoilage Safeguard Active (${amt}/100 units max)`,
+        desc: `Perishable buffer is healthy and safely capped within maximum shelf-life capacity to eliminate food waste.`,
+        item: null
+      });
+    }
+  }
+
+  if (alerts.length === 0) {
+    container.innerHTML = `
+      <div class="health-alert-item healthy">
+        <div class="health-alert-info">
+          <div class="health-alert-title">✅ All Warehouse Inventory is 100% Healthy!</div>
+          <div class="health-alert-desc">All stock levels exceed minimum thresholds, no shortages detected, and perishable items are fresh.</div>
+        </div>
+      </div>
+    `;
+  } else {
+    container.innerHTML = alerts.map(a => `
+      <div class="health-alert-item ${a.type}">
+        <div class="health-alert-info">
+          <div class="health-alert-title">${a.title}</div>
+          <div class="health-alert-desc">${a.desc}</div>
+        </div>
+        ${a.item ? `
+          <div class="health-alert-actions">
+            <button class="btn btn-secondary btn-sm" onclick="quickRestockSingleItem('${a.item}', 20); closeHealthAlertsModal();">
+              + Restock (+20)
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+  }
+
+  modal.classList.add('open');
+}
+
+function closeHealthAlertsModal() {
+  const modal = document.getElementById('health-alerts-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+async function handleAutoRestockFromAlerts() {
+  closeHealthAlertsModal();
+  await handleAutoRestock();
+}

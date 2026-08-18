@@ -188,6 +188,9 @@
         <button id="btn-mgr-refresh-analytics" class="btn btn-secondary">
           <span>🔄</span> Refresh Stats
         </button>
+        <button id="btn-mgr-reset-orders" class="btn btn-secondary btn-danger-outline" onclick="handleResetOrders()">
+          <span>🧹</span> Reset Orders & Revenue
+        </button>
       </div>
     </div>
 
@@ -234,8 +237,11 @@
         <span class="kpi-label">Pizzas Baked</span>
         <span class="kpi-value" id="kpi-pizzas-baked">0</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Inventory Health</span>
+      <div class="kpi-card kpi-clickable" onclick="openHealthAlertsModal()" title="Click to view and handle inventory health alerts">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kpi-label">Inventory Health</span>
+          <span class="kpi-link-hint">View Alerts 🔔</span>
+        </div>
         <span class="kpi-value" id="kpi-inventory-status">Healthy</span>
       </div>
     </div>
@@ -421,9 +427,26 @@
           Run Smart Auto-Restock Now 📦
         </button>
 
-        <div id="restock-result" class="restock-report hidden">
-          <!-- Report populated via JS -->
+  <!-- Warehouse Health & Spoilage Alerts Modal -->
+  <div id="health-alerts-modal" class="modal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>🛡️ Warehouse Health & Spoilage Alerts</h3>
+        <button class="btn-close" onclick="closeHealthAlertsModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Live inspection of warehouse stock levels, low-inventory warnings, out-of-stock items, and perishable spoilage safeguards.
+        </p>
+        <div id="health-alerts-list" class="health-alerts-list">
+          <!-- Populated dynamically via JS -->
         </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+        <button class="btn btn-secondary" onclick="closeHealthAlertsModal()">Close</button>
+        <button class="btn btn-primary" onclick="handleAutoRestockFromAlerts()">
+          <span>📦</span> Restock All Items via Auto-Restock
+        </button>
       </div>
     </div>
   </div>
