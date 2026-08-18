@@ -149,9 +149,9 @@ def create_document():
     doc.add_paragraph("• Dual Checkout Access: Large bottom menu checkout card and a floating quick-order pill bar that appears when items are in the cart.", style='List Bullet')
     doc.add_paragraph("• Slide-Over Cart with LocalStorage Persistence: Cart items persist across page refreshes and browser reloads.", style='List Bullet')
     doc.add_paragraph("• Order History Drawer with 1-Click Reorder: View past receipts and reorder favorite meals with a single click.", style='List Bullet')
-    doc.add_paragraph("• Kitchen Live Orders Board & Warehouse Inventory Grid: Live order status tracking and real-time inventory level indicators.", style='List Bullet')
     doc.add_paragraph("• Revenue & Order History Reset Engine: Added single-click '🧹 Reset Orders & Revenue' feature in the Management View with confirmation safety and complete SQLite database cleanup.", style='List Bullet')
     doc.add_paragraph("• Interactive Warehouse Health & Spoilage Alerts: Clicking the Inventory Health KPI card opens an interactive drawer/modal identifying low-stock ingredients, out-of-stock items, and perishable spoilage safeguards, with single-click restock actions.", style='List Bullet')
+    doc.add_paragraph("• Dynamic Order Type Handling & Automatic Delivery Fee: Context-aware Takeout/Dine-In/Delivery selector that automatically applies a $3.50 delivery fee when Delivery is chosen and dynamically hides in the Management View to preserve focus on kitchen metrics.", style='List Bullet')
 
     # 2.7 Automated Test Suite
     doc.add_heading("2.7 Automated Unit, Integration & Simulation Test Suite", level=2)

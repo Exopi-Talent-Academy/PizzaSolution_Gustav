@@ -63,12 +63,14 @@ function setupViewModeToggle() {
   const text = document.getElementById('view-mode-text');
   const guestContainer = document.getElementById('guest-view-container');
   const mgmtContainer = document.getElementById('management-view-container');
+  const orderTypeSelector = document.getElementById('order-type-selector');
 
   toggleBtn.addEventListener('click', () => {
     if (state.activeView === 'guest') {
       state.activeView = 'management';
       guestContainer.classList.add('hidden');
       mgmtContainer.classList.remove('hidden');
+      if (orderTypeSelector) orderTypeSelector.classList.add('hidden');
       icon.textContent = '👁️';
       text.textContent = 'Guest View';
       refreshManagementView();
@@ -76,6 +78,7 @@ function setupViewModeToggle() {
       state.activeView = 'guest';
       mgmtContainer.classList.add('hidden');
       guestContainer.classList.remove('hidden');
+      if (orderTypeSelector) orderTypeSelector.classList.remove('hidden');
       icon.textContent = '🛠️';
       text.textContent = 'Management View';
       fetchMenu();
@@ -96,6 +99,10 @@ function setupOrderTypeTabs() {
       tabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       state.orderType = tab.getAttribute('data-type');
+      updateCartUI();
+      showToast(state.orderType === 'delivery' 
+        ? '🛵 Switched to Delivery (+$3.50 Delivery Fee added)' 
+        : `Switched to ${state.orderType === 'dinein' ? '🍽️ Dine-In' : '📦 Takeout'}`);
     });
   });
 }
@@ -743,8 +750,19 @@ function updateCartUI() {
     </div>
   `).join('');
 
-  // Calculate Subtotal & Bundle Discounts
+  // Calculate Subtotal, Delivery Fee & Bundle Discounts
   let subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+  const deliveryFee = state.orderType === 'delivery' ? 3.50 : 0.00;
+  const deliveryRow = document.getElementById('row-delivery-fee');
+  const deliveryVal = document.getElementById('cart-delivery-fee');
+  if (deliveryRow && deliveryVal) {
+    if (state.orderType === 'delivery') {
+      deliveryVal.textContent = `$${deliveryFee.toFixed(2)}`;
+    } else {
+      deliveryVal.textContent = 'Free ($0.00)';
+    }
+  }
 
   const pizzasCount = state.cart.filter(i => i.type === 'pizza').reduce((sum, i) => sum + i.quantity, 0);
   const drinksCount = state.cart.filter(i => i.type === 'drink').reduce((sum, i) => sum + i.quantity, 0);
@@ -757,7 +775,7 @@ function updateCartUI() {
     extraDiscount = Math.round(avgComboSum * 0.15 * 100) / 100;
   }
 
-  const finalTotal = Math.max(0, subtotal - extraDiscount);
+  const finalTotal = Math.max(0, subtotal + deliveryFee - extraDiscount);
 
   document.getElementById('cart-subtotal').textContent = `$${subtotal.toFixed(2)}`;
   document.getElementById('cart-total').textContent = `$${finalTotal.toFixed(2)}`;
@@ -1172,10 +1190,14 @@ async function handleResetOrders() {
 }
 
 // Health & Spoilage Alerts Modal Handlers
-function openHealthAlertsModal() {
+async function openHealthAlertsModal() {
   const modal = document.getElementById('health-alerts-modal');
   const container = document.getElementById('health-alerts-list');
   if (!modal || !container) return;
+
+  if (!state.analytics) {
+    await refreshManagementView();
+  }
 
   const stockLevels = state.analytics?.currentStockLevels || {};
   const excluded = ['Sulphur', 'UnicornDust', 'RayOfSunshine', 'RottenTomatoes', 'Chocolate', 'DoubleBacon', 'TrippleBacon', 'UngenericSpices', 'GenericSpices'];
