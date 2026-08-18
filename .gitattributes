@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Custom for developer friendliness
+*.cs text diff=csharp
+*.sln text eol=crlf
+*.csproj text
+*.json text
+*.md text
+*.pdf binary

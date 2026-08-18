@@ -1,0 +1,19 @@
+## Build and temporary folders
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+
+## Visual Studio & VS Code cache / user settings
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+
+## OS generated files
+.DS_Store
+Thumbs.db
