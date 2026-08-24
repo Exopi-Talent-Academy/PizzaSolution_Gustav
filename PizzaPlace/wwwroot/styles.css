@@ -1355,6 +1355,106 @@ body {
   flex-shrink: 0;
 }
 
+/* Chat History Modal Styles */
+.modal-content.modal-xl {
+  max-width: 900px;
+  width: 95%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-history-search-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 12px;
+}
+
+.chat-history-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.chat-turn-card {
+  border: 1px solid #E2E8F0;
+  border-radius: var(--radius);
+  background: white;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.chat-turn-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.chat-turn-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.chat-user-block {
+  padding: 12px 16px;
+  background: #EFF6FF;
+  border-left: 4px solid #2563EB;
+  font-size: 13.5px;
+  color: #1E3A8A;
+}
+
+.chat-assistant-block {
+  padding: 14px 16px;
+  background: #FFFFFF;
+  font-size: 13px;
+  color: var(--text-dark);
+  line-height: 1.5;
+  border-top: 1px dashed #E2E8F0;
+}
+
+.chat-assistant-block h3, .chat-assistant-block h4 {
+  margin: 10px 0 4px;
+  color: #0F172A;
+  font-size: 14px;
+}
+
+.chat-assistant-block pre {
+  background: #0F172A;
+  color: #F8FAFC;
+  padding: 10px 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 12px;
+  margin: 8px 0;
+  font-family: 'Consolas', monospace;
+}
+
+.chat-assistant-block code {
+  background: #F1F5F9;
+  color: #B91C1C;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'Consolas', monospace;
+}
+
+.chat-assistant-block pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
 @media (max-width: 768px) {
   .hero-heading { font-size: 26px; }
   .management-split-layout { grid-template-columns: 1fr; }
@@ -1363,4 +1463,5 @@ body {
   .order-type-tabs { align-self: center; }
   .bottom-checkout-card { flex-direction: column; text-align: center; }
   .simulation-banner { flex-direction: column; align-items: stretch; }
+  .modal-content.modal-xl { width: 98%; max-height: 94vh; }
 }

@@ -1276,3 +1276,108 @@ async function handleAutoRestockFromAlerts() {
   closeHealthAlertsModal();
   await handleAutoRestock();
 }
+
+// -------------------------------------------------------------
+// 10. INTERACTIVE AI CHAT HISTORY VIEWER
+// -------------------------------------------------------------
+async function openChatHistoryModal() {
+  const modal = document.getElementById('chat-history-modal');
+  if (!modal) return;
+  modal.classList.add('open');
+
+  if (!state.chatHistory) {
+    try {
+      const res = await fetch('/chat_history.json');
+      if (res.ok) {
+        state.chatHistory = await res.json();
+      } else {
+        state.chatHistory = [];
+      }
+    } catch (e) {
+      console.error('Failed to load chat history:', e);
+      state.chatHistory = [];
+    }
+  }
+
+  const searchInput = document.getElementById('chat-history-search-input');
+  if (searchInput && !searchInput.dataset.initialized) {
+    searchInput.dataset.initialized = 'true';
+    searchInput.addEventListener('input', (e) => {
+      renderChatHistory(e.target.value.toLowerCase().trim());
+    });
+  }
+
+  renderChatHistory(searchInput ? searchInput.value.toLowerCase().trim() : '');
+}
+
+function closeChatHistoryModal() {
+  const modal = document.getElementById('chat-history-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+function renderChatHistory(filter = '') {
+  const container = document.getElementById('chat-history-container');
+  const countBadge = document.getElementById('chat-history-turn-count');
+  if (!container || !state.chatHistory) return;
+
+  let turns = state.chatHistory;
+  if (filter) {
+    turns = turns.filter(t => {
+      const uMatch = t.user.text.toLowerCase().includes(filter);
+      const aMatch = t.assistant.some(a => a.text.toLowerCase().includes(filter));
+      const tMatch = `turn ${t.turn}`.includes(filter) || `${t.turn}` === filter;
+      return uMatch || aMatch || tMatch;
+    });
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `${turns.length} / ${state.chatHistory.length} Turns`;
+  }
+
+  if (turns.length === 0) {
+    container.innerHTML = '<p style="text-align:center; padding:30px; color:#94a3b8;">No matching conversation turns found.</p>';
+    return;
+  }
+
+  const escapeHtml = (str) => {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  };
+
+  const formatMarkdownLite = (str) => {
+    let html = escapeHtml(str);
+    html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/^### (.*$)/gim, '<h4>$1</h4>');
+    html = html.replace(/^## (.*$)/gim, '<h3>$1</h3>');
+    html = html.split('\n\n').map(para => {
+      if (para.startsWith('<pre') || para.startsWith('<h')) return para;
+      return `<p style="margin:4px 0;">${para.replace(/\n/g, '<br>')}</p>`;
+    }).join('');
+    return html;
+  };
+
+  container.innerHTML = turns.map(t => `
+    <div class="chat-turn-card" id="chat-turn-${t.turn}">
+      <div class="chat-turn-header">
+        <span>Turn #${t.turn}</span>
+        <span style="font-size:11px; font-weight:normal; color:#64748B;">${t.user.time || ''}</span>
+      </div>
+      <div class="chat-user-block">
+        <div style="font-weight:700; font-size:12px; margin-bottom:3px; color:#1D4E8A;">👤 Gustav Fausing (User)</div>
+        <div>${escapeHtml(t.user.text)}</div>
+      </div>
+      ${t.assistant.map(a => `
+        <div class="chat-assistant-block">
+          <div style="font-weight:700; font-size:12px; margin-bottom:4px; color:#D9381E;">🤖 Antigravity (AI Assistant)</div>
+          <div>${formatMarkdownLite(a.text)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
